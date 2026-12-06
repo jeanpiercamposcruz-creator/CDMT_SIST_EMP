@@ -1,0 +1,481 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+
+<Form version="1.3" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JFrameFormInfo">
+<Properties>
+<Property name="defaultCloseOperation" type="int" value="0"/>
+<Property name="title" type="java.lang.String" value="ERP · Consorcio Deportivo Madrid Trujillo"/>
+<Property name="minimumSize" type="java.awt.Dimension" editor="org.netbeans.beaninfo.editors.DimensionEditor">
+<Dimension value="[1100, 680]"/>
+</Property>
+</Properties>
+<SyntheticProperties>
+<SyntheticProperty name="formSizePolicy" type="int" value="1"/>
+<SyntheticProperty name="generateCenter" type="boolean" value="true"/>
+</SyntheticProperties>
+<AuxValues>
+<AuxValue name="FormSettings_autoResourcing" type="java.lang.Integer" value="0"/>
+<AuxValue name="FormSettings_autoSetComponentName" type="java.lang.Boolean" value="true"/>
+<AuxValue name="FormSettings_generateFQN" type="java.lang.Boolean" value="true"/>
+<AuxValue name="FormSettings_generateMnemonicsCode" type="java.lang.Boolean" value="false"/>
+<AuxValue name="FormSettings_i18nAutoMode" type="java.lang.Boolean" value="false"/>
+<AuxValue name="FormSettings_layoutCodeTarget" type="java.lang.Integer" value="1"/>
+<AuxValue name="FormSettings_listenerGenerationStyle" type="java.lang.Integer" value="0"/>
+<AuxValue name="FormSettings_variablesLocal" type="java.lang.Boolean" value="false"/>
+<AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
+</AuxValues>
+<Layout>
+<DimensionLayout dim="0">
+<Group type="103" groupAlignment="0" attributes="0">
+<Component id="fondo" alignment="0" pref="1220" max="32767" attributes="0"/>
+</Group>
+</DimensionLayout>
+<DimensionLayout dim="1">
+<Group type="103" groupAlignment="0" attributes="0">
+<Component id="fondo" alignment="0" pref="712" max="32767" attributes="0"/>
+</Group>
+</DimensionLayout>
+</Layout>
+<SubComponents>
+<Container class="javax.swing.JPanel" name="fondo">
+<Properties>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="2a" green="3d" red="b" type="rgb"/>
+</Property>
+</Properties>
+<AuxValues>
+<AuxValue name="JavaCodeGenerator_CreateCodeCustom" type="java.lang.String" value="new com.cdtm.erp.util.FondoDegradado()"/>
+</AuxValues>
+<Layout>
+<DimensionLayout dim="0">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<Component id="pnlCabecera" pref="1220" max="32767" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace max="32767" attributes="0"/>
+<Component id="pnlContenido" min="-2" pref="1140" max="-2" attributes="0"/>
+<EmptySpace max="32767" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+<DimensionLayout dim="1">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<Component id="pnlCabecera" min="-2" pref="72" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="72" max="-2" attributes="0"/>
+<Component id="pnlContenido" pref="640" max="32767" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+</Layout>
+<SubComponents>
+<Container class="javax.swing.JPanel" name="pnlCabecera">
+<Properties>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="ff" green="ff" red="ff" type="rgb"/>
+</Property>
+</Properties>
+<Layout>
+<DimensionLayout dim="0">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+<Component id="lblLogo" min="-2" pref="130" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="1" attributes="0">
+<EmptySpace max="32767" attributes="0"/>
+<Component id="btnSalir" min="-2" pref="88" max="-2" attributes="0"/>
+<EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="1" attributes="0">
+<EmptySpace max="32767" attributes="0"/>
+<Component id="lblUsuario" min="-2" pref="300" max="-2" attributes="0"/>
+<EmptySpace min="-2" pref="120" max="-2" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+<DimensionLayout dim="1">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+<Component id="lblLogo" min="-2" pref="48" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+<Component id="btnSalir" min="-2" pref="36" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="26" max="-2" attributes="0"/>
+<Component id="lblUsuario" min="-2" pref="20" max="-2" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+</Layout>
+<SubComponents>
+<Component class="javax.swing.JLabel" name="lblLogo">
+<Properties>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/logo_cabecera.png"/>
+</Property>
+</Properties>
+</Component>
+<Component class="javax.swing.JButton" name="btnSalir">
+<Properties>
+<Property name="text" type="java.lang.String" value="Salir"/>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="3f" green="63" red="14" type="rgb"/>
+</Property>
+<Property name="opaque" type="boolean" value="false"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnSalirActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JLabel" name="lblUsuario">
+<Properties>
+<Property name="text" type="java.lang.String" value="usuario · ADM"/>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="5f" green="70" red="62" type="rgb"/>
+</Property>
+<Property name="horizontalAlignment" type="int" value="4"/>
+</Properties>
+</Component>
+</SubComponents>
+</Container>
+<Container class="javax.swing.JPanel" name="pnlContenido">
+<Properties>
+<Property name="opaque" type="boolean" value="false"/>
+</Properties>
+<Layout>
+<DimensionLayout dim="0">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<Component id="tileKpiActivos" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="386" max="-2" attributes="0"/>
+<Component id="tileKpiPendientes" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="772" max="-2" attributes="0"/>
+<Component id="tileKpiMorosos" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<Component id="tileSedes" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="386" max="-2" attributes="0"/>
+<Component id="tilePersonal" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="772" max="-2" attributes="0"/>
+<Component id="tileHorarios" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<Component id="tileMat" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="386" max="-2" attributes="0"/>
+<Component id="tileDir" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="772" max="-2" attributes="0"/>
+<Component id="tileAsis" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<Component id="tileKits" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="386" max="-2" attributes="0"/>
+<Component id="tileCaja" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="772" max="-2" attributes="0"/>
+<Component id="tileGer" min="-2" pref="368" max="-2" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+<DimensionLayout dim="1">
+<Group type="103" groupAlignment="0" attributes="0">
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+<Component id="tileKpiActivos" min="-2" pref="96" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+<Component id="tileKpiPendientes" min="-2" pref="96" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+<Component id="tileKpiMorosos" min="-2" pref="96" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="124" max="-2" attributes="0"/>
+<Component id="tileSedes" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="124" max="-2" attributes="0"/>
+<Component id="tilePersonal" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="124" max="-2" attributes="0"/>
+<Component id="tileHorarios" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="276" max="-2" attributes="0"/>
+<Component id="tileMat" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="276" max="-2" attributes="0"/>
+<Component id="tileDir" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="276" max="-2" attributes="0"/>
+<Component id="tileAsis" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="428" max="-2" attributes="0"/>
+<Component id="tileKits" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="428" max="-2" attributes="0"/>
+<Component id="tileCaja" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+<Group type="102" alignment="0" attributes="0">
+<EmptySpace min="-2" pref="428" max="-2" attributes="0"/>
+<Component id="tileGer" min="-2" pref="140" max="-2" attributes="0"/>
+</Group>
+</Group>
+</DimensionLayout>
+</Layout>
+<SubComponents>
+<Component class="javax.swing.JButton" name="tileKpiActivos">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;span style=&#x27;font-size:30px;color:#4fc58a&#x27;&gt;6&lt;/span&gt;&lt;br&gt;&lt;b&gt;Alumnos activos&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileKpiActivosActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileKpiPendientes">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;span style=&#x27;font-size:30px;color:#ff7a80&#x27;&gt;5&lt;/span&gt;&lt;br&gt;&lt;b&gt;Con datos pendientes&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileKpiPendientesActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileKpiMorosos">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;span style=&#x27;font-size:30px;color:#ff7a80&#x27;&gt;2&lt;/span&gt;&lt;br&gt;&lt;b&gt;Morosos&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileKpiMorososActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileSedes">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Sedes y Alquileres&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_sedes.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileSedesActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tilePersonal">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Personal y Planillas&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_personal.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tilePersonalActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileHorarios">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Horarios y Categorías&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_horarios.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileHorariosActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileMat">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Matrículas y Alumnos&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_mat.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileMatActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileDir">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Directorio de Alumnos&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_dir.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileDirActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileAsis">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Toma de Asistencias&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_asis.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileAsisActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileKits">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Ventas de Indumentaria&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_kits.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileKitsActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileCaja">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Caja Chica y Finanzas&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_caja.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileCajaActionPerformed"/>
+</Events>
+</Component>
+<Component class="javax.swing.JButton" name="tileGer">
+<Properties>
+<Property name="text" type="java.lang.String" value="&lt;html&gt;&lt;center&gt;&lt;b&gt;Dashboard Gerencial&lt;/b&gt;&lt;/center&gt;&lt;/html&gt;"/>
+<Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+<Image iconType="3" name="/recursos/icono_ger.png"/>
+</Property>
+<Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="20" green="2a" red="1b" type="rgb"/>
+</Property>
+<Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+<Color blue="e9" green="ef" red="e8" type="rgb"/>
+</Property>
+<Property name="horizontalTextPosition" type="int" value="0"/>
+<Property name="verticalTextPosition" type="int" value="3"/>
+<Property name="iconTextGap" type="int" value="10"/>
+</Properties>
+<Events>
+<EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="tileGerActionPerformed"/>
+</Events>
+</Component>
+</SubComponents>
+</Container>
+</SubComponents>
+</Container>
+</SubComponents>
+</Form>
