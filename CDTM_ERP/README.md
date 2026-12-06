@@ -5,12 +5,12 @@ Docente evaluador: Ing. Jorge Baylon Carranza
 
 ## 1. Integrantes
 
-| N.º | Apellidos y nombres 
-|---|---|---|
-| 1 | _[Campos Cruz, Jeanpier]_ |
-| 2 | _[Ruiz Jimenez, Rodrigo]_ |
-| 3 | _[Valencia Castrejon, Anderson]_ |
-| 4 | _[Vigo Rodriguez, Paul]_ |
+| N.º | Apellidos y nombres |
+|---|---|
+| 1 | Campos Cruz, Jeanpier |
+| 2 | Ruiz Jimenez, Rodrigo |
+| 3 | Valencia Castrejon, Anderson |
+| 4 | Vigo Rodriguez, Paul |
 
 Grupo: **G3**
 
@@ -150,4 +150,4 @@ El sistema tiene un único perfil de acceso, con permisos sobre todos los módul
 
 ## 9. Repositorio
 
-_[COMPLETAR: enlace al repositorio (GitHub/GitLab), si corresponde]_
+[https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP](https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP)
