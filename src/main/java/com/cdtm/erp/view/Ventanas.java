@@ -145,6 +145,23 @@ public final class Ventanas {
         }
     }
 
+    /** Abre Matrículas en modo nueva matrícula, precargada desde un pre-registro web. */
+    public static boolean abrirMatriculaPreRegistro(com.cdtm.erp.model.PreRegistro p) {
+        if (!Permisos.puedeAbrir("mat")) {
+            return false;
+        }
+        JFrame desde = origen();
+        JFrame previa = ABIERTAS.get("mat");
+        Matricula m = new Matricula();
+        m.precargar(p);
+        registrar("mat", m);
+        mostrar(m, desde);
+        if (previa != null && previa != desde) {
+            previa.dispose();
+        }
+        return true;
+    }
+
     /** Abre el directorio con filtros ya aplicados (estado: Activo/Incompleto, pago: Moroso). */
     public static void abrirDirectorio(String estado, String pago) {
         JFrame v = abrirModulo("dir");

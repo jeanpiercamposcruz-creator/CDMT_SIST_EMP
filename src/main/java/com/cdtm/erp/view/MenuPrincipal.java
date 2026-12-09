@@ -107,6 +107,7 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     /** Insignia con los pendientes totales y lista al día mientras el panel está abierto. */
     private void actualizarMensajeria() {
+        actualizarPreRegistro();
         if (mensajeria == null || panelLateral == null) {
             return;
         }
@@ -114,6 +115,29 @@ public class MenuPrincipal extends javax.swing.JFrame {
         if (mensajeria.isVisible()) {
             mensajeria.recargar();
         }
+    }
+
+    /** Contador de pre-registros web pendientes en segundo plano (la BD puede estar en la nube). */
+    private void actualizarPreRegistro() {
+        if (panelLateral == null || !Permisos.puedeAbrir("mat")) {
+            return;
+        }
+        new javax.swing.SwingWorker<int[], Void>() {
+            @Override
+            protected int[] doInBackground() throws Exception {
+                return new com.cdtm.erp.dao.PreRegistroDAO().contarPendientes();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int[] n = get();
+                    panelLateral.setInsigniaPreRegistro(n[0], n[1] > 0);
+                } catch (Exception sinConexion) {
+                    panelLateral.setInsigniaPreRegistro(0, false);
+                }
+            }
+        }.execute();
     }
 
     // ------------------------------------------------------------------ construcción

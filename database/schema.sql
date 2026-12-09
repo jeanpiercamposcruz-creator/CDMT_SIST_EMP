@@ -293,3 +293,26 @@ CREATE TABLE IF NOT EXISTS auditoria_eventos (
     detalle       TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_auditoria_fecha ON auditoria_eventos (fecha_hora);
+
+-- Pre-registro de alumnos por QR / enlace web (tabla temporal; no toca alumno)
+CREATE TABLE IF NOT EXISTS preregistro_solicitudes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo_solicitud TEXT NOT NULL UNIQUE,
+    modalidad TEXT NOT NULL CHECK (modalidad IN ('Presencial', 'Virtual')),
+    nombres TEXT NOT NULL,
+    apellidos TEXT NOT NULL,
+    dni TEXT NOT NULL DEFAULT '',
+    sexo TEXT NOT NULL DEFAULT '',
+    fecha_nacimiento TEXT NOT NULL DEFAULT '',
+    deporte_id TEXT NOT NULL DEFAULT '',
+    sede_id TEXT NOT NULL DEFAULT '',
+    apoderado TEXT NOT NULL DEFAULT '',
+    celular TEXT NOT NULL DEFAULT '',
+    correo TEXT NOT NULL DEFAULT '',
+    seguro TEXT NOT NULL DEFAULT '',
+    observaciones TEXT NOT NULL DEFAULT '',
+    requiere_ayuda INTEGER NOT NULL DEFAULT 0 CHECK (requiere_ayuda IN (0, 1)),
+    intentos_fallidos INTEGER NOT NULL DEFAULT 0,
+    estado TEXT NOT NULL DEFAULT 'Pendiente' CHECK (estado IN ('Pendiente', 'Atendido', 'Expirado')),
+    creado_en TEXT NOT NULL
+);

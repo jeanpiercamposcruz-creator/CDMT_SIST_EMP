@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-registro de alumnos · CDTM</title>
+<style>
+  :root { --verde:#14633F; --verde-osc:#0A2619; --dorado:#C9A227; --arena:#F7F3E8; --rojo:#C0392B; --tinta:#1F2A24; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background:var(--arena); color:var(--tinta); font-size:19px; line-height:1.45; }
+  header { background:linear-gradient(135deg,var(--verde-osc),var(--verde)); color:#fff; padding:22px 18px; text-align:center; border-bottom:5px solid var(--dorado); }
+  header h1 { margin:0; font-size:1.55em; }
+  header p { margin:6px 0 0; color:#E9DDB0; }
+  main { max-width:640px; margin:0 auto; padding:18px 16px 60px; }
+  fieldset { border:0; background:#fff; border-radius:14px; padding:18px; margin:0 0 18px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  legend { font-weight:700; color:var(--verde); font-size:1.1em; padding:0 6px; }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  .opc { font-weight:400; color:#6b7a70; font-size:.85em; }
+  input, select, textarea { width:100%; font-size:1em; padding:13px 14px; border:2px solid #cfd8d2; border-radius:10px; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--verde); }
+  .error input, .error select { border-color:var(--rojo); background:#FFF5F4; }
+  .msg { color:var(--rojo); font-size:.88em; min-height:1.2em; margin-top:4px; }
+  .modos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modo { border:3px solid #cfd8d2; border-radius:14px; padding:16px 10px; text-align:center; cursor:pointer; background:#fff; font-weight:700; }
+  .modo small { display:block; font-weight:400; color:#6b7a70; }
+  .modo input { display:none; }
+  .modo:has(input:checked) { border-color:var(--verde); background:#E8F3EC; color:var(--verde); }
+  .sexo { display:flex; gap:12px; } .sexo label { flex:1; margin:0; font-weight:400; border:2px solid #cfd8d2; border-radius:10px; padding:12px; text-align:center; }
+  .sexo input { width:auto; margin-right:6px; }
+  button.enviar { width:100%; font-size:1.2em; font-weight:700; padding:18px; border:0; border-radius:14px; background:var(--verde); color:#fff; cursor:pointer; box-shadow:0 4px 0 var(--dorado); }
+  button.enviar:disabled { opacity:.6; }
+  .banner { display:none; background:#FFF4D6; border:2px solid var(--dorado); border-radius:14px; padding:16px; margin-bottom:18px; }
+  .banner.ver { display:block; }
+  .banner a, .banner button { display:inline-block; margin:8px 8px 0 0; padding:12px 16px; border-radius:10px; font-weight:700; text-decoration:none; border:0; font-size:.95em; cursor:pointer; }
+  .wa { background:#25D366; color:#fff; } .mail { background:var(--verde); color:#fff; } .pedir { background:var(--rojo); color:#fff; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+  .ok { display:none; text-align:center; background:#fff; border-radius:14px; padding:30px 18px; border:3px solid var(--verde); }
+  .ok h2 { color:var(--verde); } .codigo { font-size:1.6em; font-weight:800; letter-spacing:2px; color:var(--verde-osc); background:#F3E9C6; padding:8px 14px; border-radius:10px; display:inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Consorcio Deportivo Madrid Trujillo</h1>
+  <p>Pre-registro de alumnos · rápido y sin papeles</p>
+</header>
+<main>
+  <div class="banner" id="ayuda" role="alert">
+    <strong>¿Necesita ayuda? Estamos para apoyarle.</strong>
+    <div id="ayudaPres">Avise a recepción y una persona se acercará a usted.<br>
+      <button type="button" class="pedir" id="btnPedirAyuda">Pedir ayuda en recepción</button></div>
+    <div id="ayudaVirt">Escríbanos y le ayudamos a completar el registro.<br>
+      <a class="wa" id="lnkWa" target="_blank" rel="noopener">WhatsApp</a>
+      <a class="mail" id="lnkMail">Correo</a></div>
+  </div>
+
+  <form id="f" novalidate>
+    <fieldset>
+      <legend>1. ¿Dónde está usted?</legend>
+      <div class="modos campo" data-campo="modalidad">
+        <label class="modo"><input type="radio" name="modalidad" value="Presencial">🏟️ Presencial<small>Estoy en la sede</small></label>
+        <label class="modo"><input type="radio" name="modalidad" value="Virtual">🏠 Virtual<small>Desde mi casa</small></label>
+      </div>
+      <div class="msg" id="m-modalidad"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Datos del alumno</legend>
+      <div class="campo"><label for="nombres">Nombres</label><input id="nombres" autocomplete="off" maxlength="60"><div class="msg"></div></div>
+      <div class="campo"><label for="apellidos">Apellidos</label><input id="apellidos" autocomplete="off" maxlength="60"><div class="msg"></div></div>
+      <div class="campo"><label for="dni">DNI del alumno <span class="opc">(opcional)</span></label><input id="dni" inputmode="numeric" maxlength="8"><div class="msg"></div></div>
+      <div class="campo"><label>Sexo <span class="opc">(opcional)</span></label>
+        <div class="sexo"><label><input type="radio" name="sexo" value="M">Masculino</label><label><input type="radio" name="sexo" value="F">Femenino</label></div></div>
+      <div class="campo"><label for="fnac">Fecha de nacimiento <span class="opc">(opcional, dd/mm/aaaa)</span></label><input id="fnac" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa"><div class="msg"></div></div>
+      <div class="campo"><label for="deporte">Deporte</label><select id="deporte"><option value="">Elija un deporte…</option></select><div class="msg"></div></div>
+      <div class="campo"><label for="sede">Sede</label><select id="sede"><option value="">Elija una sede…</option></select><div class="msg"></div></div>
+      <div class="campo"><label for="seguro">Seguro de salud <span class="opc">(opcional)</span></label><input id="seguro" maxlength="50" placeholder="SIS, EsSalud…"><div class="msg"></div></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Datos del apoderado</legend>
+      <div class="campo"><label for="apoderado">Nombre del padre, madre o apoderado</label><input id="apoderado" maxlength="80"><div class="msg"></div></div>
+      <div class="campo"><label for="celular">Celular</label><input id="celular" inputmode="numeric" maxlength="11" placeholder="9XX XXX XXX"><div class="msg"></div></div>
+      <div class="campo"><label for="correo">Correo <span class="opc">(opcional)</span></label><input id="correo" type="email" maxlength="70"><div class="msg"></div></div>
+      <div class="campo"><label for="obs">Comentarios <span class="opc">(opcional)</span></label><textarea id="obs" rows="2" maxlength="300"></textarea></div>
+      <div class="hp" aria-hidden="true"><label>No llenar<input id="web" tabindex="-1" autocomplete="off"></label></div>
+    </fieldset>
+
+    <button class="enviar" id="btnEnviar" type="submit">Enviar pre-registro</button>
+    <div class="msg" id="m-envio" style="text-align:center"></div>
+  </form>
+
+  <div class="ok" id="ok">
+    <h2>¡Listo! Recibimos su pre-registro</h2>
+    <p>Su código es</p><p class="codigo" id="codigo"></p>
+    <p id="okTexto"></p>
+  </div>
+</main>
+<script>
+// ---- Configuración (claves PUBLICAS de Supabase: solo pueden llamar a las funciones de pre-registro) ----
+const SUPABASE_URL = "https://kstpyinzcukpaeqhelmn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CP7vRB2kL5obhAg92xj78g_nnu0G5XR";
+const WHATSAPP = "51987654321";            // cambiar por el WhatsApp real de CDTM
+const CORREO_AYUDA = "cdmtru@gmail.com";
+const MAX_ENVIOS = 3, MIN_SEGUNDOS = 3, ERRORES_PARA_AYUDA = 3;
+
+const $ = id => document.getElementById(id);
+const inicio = Date.now();
+const codigo = "PR-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
+let errores = 0, ayudaPedida = false;
+
+const titulo = s => s.replace(/\s+/g, " ").trim().toLowerCase().replace(/(^|[ \-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const LETRAS = /^[\p{L} '\-]*$/u;
+const modalidad = () => (document.querySelector("input[name=modalidad]:checked") || {}).value || "";
+
+// Regla por campo: devuelve "" si está bien o el mensaje corto.
+const reglas = {
+  nombres: v => !v ? "Escriba los nombres" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
+  apellidos: v => !v ? "Escriba los apellidos" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
+  apoderado: v => !v ? "Escriba su nombre" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
+  dni: v => v && !/^\d{8}$/.test(v) ? "El DNI tiene 8 números" : "",
+  celular: v => !v ? "Escriba su celular" : !/^9\d{8}$/.test(v) ? "Son 9 números y empieza con 9" : "",
+  correo: v => v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? "Revise el correo (falta @ o punto)" : "",
+  fnac: v => { if (!v) return ""; const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (!m) return "Use dd/mm/aaaa";
+    const d = new Date(+m[3], m[2] - 1, +m[1]); return d.getDate() != +m[1] || d.getMonth() != m[2] - 1 || d > new Date() || +m[3] < 1990 ? "Fecha no válida" : ""; },
+  deporte: v => !v ? "Elija un deporte" : "",
+  sede: v => !v ? "Elija una sede" : "",
+};
+
+function marcar(id, msg) {
+  const caja = $(id).closest(".campo");
+  caja.classList.toggle("error", !!msg);
+  caja.querySelector(".msg").textContent = msg;
+  return !msg;
+}
+function validar(id, contar) {
+  const msg = reglas[id]($(id).value.trim());
+  const yaEstaba = $(id).closest(".campo").classList.contains("error");
+  if (msg && contar && !yaEstaba) sumarError();
+  return marcar(id, msg);
+}
+function sumarError() { if (++errores >= ERRORES_PARA_AYUDA) mostrarAyuda(); }
+
+// Autocorrección mientras escribe / al salir
+["nombres", "apellidos", "apoderado"].forEach(id => {
+  $(id).addEventListener("input", () => { const v = $(id).value; if (/[\d\p{S}\p{P}]/u.test(v.replace(/['\-]/g, ""))) validar(id, true); else marcar(id, ""); });
+  $(id).addEventListener("blur", () => { $(id).value = titulo($(id).value); if ($(id).value) validar(id, true); });
+});
+$("dni").addEventListener("input", () => { $("dni").value = $("dni").value.replace(/\D/g, "").slice(0, 8); marcar("dni", ""); });
+$("dni").addEventListener("blur", () => validar("dni", true));
+$("celular").addEventListener("input", () => { const d = $("celular").value.replace(/\D/g, "").slice(0, 9);
+  $("celular").value = d.replace(/^(\d{3})(\d{1,3})?(\d{1,3})?$/, (m, a, b, c) => [a, b, c].filter(Boolean).join(" ")); marcar("celular", ""); });
+$("celular").addEventListener("blur", () => { if ($("celular").value) validar("celular", true); });
+$("fnac").addEventListener("input", e => { let d = $("fnac").value.replace(/\D/g, "").slice(0, 8);
+  if (e.inputType !== "deleteContentBackward") d = d.replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
+  $("fnac").value = d.length > 4 && !d.includes("/") ? d.slice(0,2) + "/" + d.slice(2,4) + "/" + d.slice(4) : d; marcar("fnac", ""); });
+$("fnac").addEventListener("blur", () => validar("fnac", true));
+$("correo").addEventListener("blur", () => { $("correo").value = $("correo").value.trim().toLowerCase(); validar("correo", true); });
+$("seguro").addEventListener("blur", () => { $("seguro").value = $("seguro").value.replace(/\s+/g, " ").trim(); });
+["deporte", "sede"].forEach(id => $(id).addEventListener("change", () => validar(id, false)));
+document.querySelectorAll("input[name=modalidad]").forEach(r => r.addEventListener("change", () => { $("m-modalidad").textContent = ""; actualizarAyuda(); }));
+
+function mostrarAyuda() { $("ayuda").classList.add("ver"); actualizarAyuda(); }
+function actualizarAyuda() {
+  const pres = modalidad() !== "Virtual";
+  $("ayudaPres").style.display = pres ? "" : "none";
+  $("ayudaVirt").style.display = pres ? "none" : "";
+  const txt = encodeURIComponent("Hola CDTM, necesito ayuda con el pre-registro (código " + codigo + ").");
+  $("lnkWa").href = "https://wa.me/" + WHATSAPP + "?text=" + txt;
+  $("lnkMail").href = "mailto:" + CORREO_AYUDA + "?subject=Ayuda%20pre-registro%20" + codigo + "&body=" + txt;
+  if ($("ayuda").classList.contains("ver") && modalidad() === "Virtual") enviarAlerta();  // alerta de asistencia virtual al ERP
+}
+
+async function rpc(nombre, cuerpo) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + nombre, { method: "POST",
+    headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo || {}) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || ("Error " + r.status));
+  return r.json();
+}
+
+function datos(ayuda) {
+  return { p_codigo: codigo, p_modalidad: modalidad() || "Presencial",
+    p_nombres: titulo($("nombres").value) || "(sin nombre)", p_apellidos: titulo($("apellidos").value) || "(pendiente)",
+    p_dni: /^\d{8}$/.test($("dni").value) ? $("dni").value : "",
+    p_sexo: (document.querySelector("input[name=sexo]:checked") || {}).value || "",
+    p_fecha_nacimiento: reglas.fnac($("fnac").value) ? "" : $("fnac").value,
+    p_deporte_id: $("deporte").value, p_sede_id: $("sede").value,
+    p_apoderado: LETRAS.test($("apoderado").value) ? titulo($("apoderado").value) : "",
+    p_celular: /^9\d{8}$/.test($("celular").value.replace(/\D/g, "")) ? $("celular").value.replace(/\D/g, "") : "",
+    p_correo: reglas.correo($("correo").value.trim()) ? "" : $("correo").value.trim(),
+    p_seguro: $("seguro").value.trim(), p_observaciones: $("obs").value.trim(),
+    p_requiere_ayuda: ayuda, p_intentos: Math.min(errores, 99) };
+}
+
+async function enviarAlerta() {
+  if (ayudaPedida) return;
+  ayudaPedida = true;
+  try {
+    const d = datos(true);
+    d.p_observaciones = ("[PIDE AYUDA] " + d.p_observaciones).trim();
+    await rpc("preregistro_enviar", d);
+    $("btnPedirAyuda").textContent = "✔ Recepción fue avisada, espere un momento";
+    $("btnPedirAyuda").disabled = true;
+  } catch (e) { ayudaPedida = false; $("btnPedirAyuda").textContent = "No se pudo avisar: acérquese a recepción"; }
+}
+$("btnPedirAyuda").addEventListener("click", enviarAlerta);
+
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  $("m-envio").textContent = "";
+  if ($("web").value) return;                                           // honeypot: bot
+  if ((Date.now() - inicio) / 1000 < MIN_SEGUNDOS) { $("m-envio").textContent = "Revise sus datos antes de enviar"; return; }
+  const enviados = JSON.parse(localStorage.getItem("cdtm_prereg") || "[]").filter(t => Date.now() - t < 864e5);
+  if (enviados.length >= MAX_ENVIOS) { $("m-envio").textContent = "Ya envió varias solicitudes hoy. Si necesita más, acérquese a recepción."; return; }
+
+  let ok = !!modalidad();
+  if (!ok) $("m-modalidad").textContent = "Elija Presencial o Virtual";
+  ["nombres", "apellidos", "dni", "fnac", "deporte", "sede", "apoderado", "celular", "correo"].forEach(id => { ok = validar(id, false) && ok; });
+  if (!ok) {
+    sumarError();
+    $("m-envio").textContent = "Corrija los campos marcados en rojo";
+    document.querySelector(".error, #m-modalidad:not(:empty)")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+  $("btnEnviar").disabled = true; $("btnEnviar").textContent = "Enviando…";
+  try {
+    await rpc("preregistro_enviar", datos(ayudaPedida));
+    localStorage.setItem("cdtm_prereg", JSON.stringify([...enviados, Date.now()]));
+    $("f").style.display = "none"; $("ayuda").classList.remove("ver");
+    $("codigo").textContent = codigo;
+    $("okTexto").textContent = modalidad() === "Presencial"
+      ? "Acérquese a recepción y diga su código. Ya tenemos sus datos."
+      : "Le contactaremos por WhatsApp o llamada para completar la matrícula.";
+    $("ok").style.display = "block"; window.scrollTo(0, 0);
+  } catch (e) {
+    sumarError();
+    $("m-envio").textContent = "No se pudo enviar. Revise su internet e intente otra vez.";
+    $("btnEnviar").disabled = false; $("btnEnviar").textContent = "Enviar pre-registro";
+  }
+});
+
+rpc("preregistro_catalogos").then(c => {
+  for (const [id, lista] of [["deporte", c.deportes], ["sede", c.sedes]])
+    lista.forEach(o => $(id).add(new Option(o.nombre, o.id)));
+}).catch(() => { $("m-envio").textContent = "Sin conexión. Recargue la página en unos segundos."; });
+</script>
+</body>
+</html>

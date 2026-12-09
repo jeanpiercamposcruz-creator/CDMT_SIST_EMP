@@ -1116,6 +1116,59 @@ public class Matricula extends JFrame {
         recalcularCronograma();
     }
 
+    /**
+     * Nueva matrícula precargada con lo que el padre llenó en el pre-registro web. Lo que falta queda
+     * en rojo suave para completarlo en recepción.
+     */
+    public void precargar(com.cdtm.erp.model.PreRegistro p) {
+        limpiarFormulario();
+        cargando = true;
+        try {
+            lblCodigoAlumno.setText("Nuevo alumno (pre-registro " + p.codigo + ") · Código: " + Correlativos.PENDIENTE);
+            txtDni.setText(p.dni);
+            txtNombres.setText(p.nombres);
+            txtApellidos.setText(p.apellidos);
+            try {
+                LocalDate nac = Formato.leerFecha(p.fechaNacimiento);
+                if (nac != null) {
+                    txtFechaNac.setFecha(nac);
+                }
+            } catch (RuntimeException fechaInvalida) {
+                // se deja la fecha por defecto y queda marcada como faltante
+            }
+            actualizarEdadYCategoria();
+            Combos.llenar(cmbSexo, Arrays.asList(
+                    new Opcion("M", "Masculino"), new Opcion("F", "Femenino")), "F".equals(p.sexo) ? "F" : "M");
+            txtCelular.setText(p.celular);
+            txtCorreo.setText(p.correo);
+            txtSeguro.setText(p.seguro);
+            txtApodNombre.setText(p.apoderado);
+            txtApodCelular.setText(p.celular);
+            if (!p.sedeId.isEmpty()) {
+                Combos.llenar(cmbSedePrincipal, opcionesSedesActuales(p.sedeId), p.sedeId);
+                sedesHabilitadas.clear();
+                sedesHabilitadas.add(p.sedeId);
+                redibujarChipsSedes();
+            }
+            if (!p.deporteId.isEmpty()) {
+                Combos.llenar(cmbDeporte, opcionesDeportesActuales(), p.deporteId);
+            }
+            cargarHorariosFiltrados(null);
+        } finally {
+            cargando = false;
+        }
+        recalcularCronograma();
+        Color faltante = new Color(0xFDE4E1);
+        for (String c : com.cdtm.erp.service.PreRegistroService.camposFaltantes(p)) {
+            javax.swing.JComponent comp = "dni".equals(c) ? txtDni : "sexo".equals(c) ? cmbSexo
+                    : "fecha_nacimiento".equals(c) ? txtFechaNac : "deporte".equals(c) ? cmbDeporte
+                    : "sede".equals(c) ? cmbSedePrincipal : "apoderado".equals(c) ? txtApodNombre
+                    : "celular".equals(c) ? txtCelular : "correo".equals(c) ? txtCorreo : txtSeguro;
+            comp.setBackground(faltante);
+            comp.setToolTipText("Dato no enviado por el padre: completar en recepción");
+        }
+    }
+
     private void cargarAlumno(Alumno a) {
         if (a == null) {
             return;

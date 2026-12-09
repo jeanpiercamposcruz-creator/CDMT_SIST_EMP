@@ -44,12 +44,16 @@ public final class PanelLateral extends JPanel {
 
     /** Clave interna del botón de mensajería (no es un módulo: abre el panel flotante). */
     private static final String CLAVE_MENSAJES = "#mensajes";
+    /** Clave interna del botón de pre-registro web (abre la bandeja de solicitudes de padres). */
+    private static final String CLAVE_PREREG = "#prereg";
 
     private final JFrame ventana;
     private final String claveActiva;
     private final Runnable alMensajes;
     private int insigniaMensajes;
     private boolean mensajesAbierto;
+    private int insigniaPrereg;
+    private boolean ayudaPrereg;
 
     private PanelLateral(JFrame ventana, Runnable alMensajes) {
         this.ventana = ventana;
@@ -96,6 +100,9 @@ public final class PanelLateral extends JPanel {
             }
         }
         add(javax.swing.Box.createVerticalGlue());
+        if (Permisos.puedeAbrir("mat")) {
+            add(new Elemento(CLAVE_PREREG, "Pre-registro (QR padres)", "matricula"));
+        }
         if (alMensajes != null) {
             add(new Elemento(CLAVE_MENSAJES, "Mensajes a apoderados", "mensajes"));
             add(javax.swing.Box.createVerticalStrut(8));
@@ -130,6 +137,15 @@ public final class PanelLateral extends JPanel {
     public void setInsigniaMensajes(int n) {
         if (n != insigniaMensajes) {
             insigniaMensajes = n;
+            repaint();
+        }
+    }
+
+    /** Pendientes del pre-registro web; {@code ayuda} pinta la insignia naranja (algún padre pidió ayuda). */
+    public void setInsigniaPreRegistro(int n, boolean ayuda) {
+        if (n != insigniaPrereg || ayuda != ayudaPrereg) {
+            insigniaPrereg = n;
+            ayudaPrereg = ayuda;
             repaint();
         }
     }
@@ -194,6 +210,8 @@ public final class PanelLateral extends JPanel {
                 alternar();
             } else if (CLAVE_MENSAJES.equals(clave)) {
                 alMensajes.run();
+            } else if (CLAVE_PREREG.equals(clave)) {
+                com.cdtm.erp.view.PreRegistroDialog.abrir(ventana);
             } else if (clave.equals(claveActiva)) {
                 return;
             } else if ("menu".equals(clave)) {
@@ -240,7 +258,10 @@ public final class PanelLateral extends JPanel {
                     IconoSvg.de(icono).pintar(g2, x - 1, cy - 11, 22, ci);
                 }
                 if (esMensajes && insigniaMensajes > 0) {
-                    pintarInsignia(g2, x + 20, cy - 11);
+                    pintarInsignia(g2, x + 20, cy - 11, insigniaMensajes, new Color(0xE5484D));
+                }
+                if (CLAVE_PREREG.equals(clave) && insigniaPrereg > 0) {
+                    pintarInsignia(g2, x + 20, cy - 11, insigniaPrereg, ayudaPrereg ? new Color(0xF59E0B) : new Color(0xE5484D));
                 }
                 if (expandido) {
                     g2.setFont(Estilo.negrita(13));
@@ -252,8 +273,8 @@ public final class PanelLateral extends JPanel {
         }
 
         /** Círculo rojo con el número de pendientes (99+ como máximo) anclado a la esquina del icono. */
-        private void pintarInsignia(Graphics2D g2, int cx, int cy) {
-            String txt = insigniaMensajes > 99 ? "99+" : String.valueOf(insigniaMensajes);
+        private void pintarInsignia(Graphics2D g2, int cx, int cy, int n, Color fondo) {
+            String txt = n > 99 ? "99+" : String.valueOf(n);
             g2.setFont(Estilo.negrita(10f));
             java.awt.FontMetrics fm = g2.getFontMetrics();
             int w = Math.max(17, fm.stringWidth(txt) + 9);
@@ -262,7 +283,7 @@ public final class PanelLateral extends JPanel {
             int y0 = cy - h / 2;
             g2.setColor(new Color(0x0A2619));
             g2.fillRoundRect(x0 - 2, y0 - 2, w + 4, h + 4, h + 4, h + 4);
-            g2.setColor(new Color(0xE5484D));
+            g2.setColor(fondo);
             g2.fillRoundRect(x0, y0, w, h, h, h);
             g2.setColor(Color.WHITE);
             g2.drawString(txt, x0 + (w - fm.stringWidth(txt)) / 2, y0 + (h + fm.getAscent() - fm.getDescent()) / 2);
