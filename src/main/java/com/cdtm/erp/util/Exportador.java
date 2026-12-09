@@ -53,7 +53,7 @@ public final class Exportador {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Exportar a CSV");
         fc.setFileFilter(new FileNameExtensionFilter("Archivo CSV (Excel)", "csv"));
-        fc.setSelectedFile(new File(nombreBase + "_" + LocalDate.now() + ".csv"));
+        fc.setSelectedFile(new File(nombreBase + "_" + Formato.fecha(LocalDate.now()).replace('/', '-') + ".csv"));
         if (fc.showSaveDialog(padre) != JFileChooser.APPROVE_OPTION) {
             return;
         }

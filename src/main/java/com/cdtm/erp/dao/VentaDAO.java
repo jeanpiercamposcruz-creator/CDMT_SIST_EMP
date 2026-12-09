@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.Producto;
 import com.cdtm.erp.model.Venta;
 import com.cdtm.erp.model.VentaDetalle;
@@ -14,7 +15,6 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -32,9 +32,6 @@ public class VentaDAO {
     private static final String SELECT_DETALLE = "SELECT id, venta_id, producto_id, producto_nombre, cantidad, "
             + "precio_unitario, costo_unitario, subtotal FROM venta_detalle ";
 
-    /** Sin fracciones de segundo: la columna de PostgreSQL es TIMESTAMP(0) y redondearía. */
-    private static final DateTimeFormatter FMT_FECHA_HORA =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     public List<Venta> listarTodos() throws SQLException {
         Consulta<List<Venta>> ventas = consultaTodos();
@@ -93,7 +90,8 @@ public class VentaDAO {
     }
 
     public List<Venta> listarPorFecha(LocalDate fecha) throws SQLException {
-        String sql = SELECT_VENTA + "WHERE fecha_hora >= ? AND fecha_hora < ? ORDER BY id DESC";
+        String sql = SELECT_VENTA + "WHERE " + ConexionDB.fechaOrden("fecha_hora") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha_hora") + " < ? ORDER BY id DESC";
         List<Venta> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -111,7 +109,8 @@ public class VentaDAO {
     }
 
     public List<Venta> listarPorSedeYMes(String sedeId, YearMonth mes) throws SQLException {
-        String sql = SELECT_VENTA + "WHERE sede_id = ? AND fecha_hora >= ? AND fecha_hora < ? "
+        String sql = SELECT_VENTA + "WHERE sede_id = ? AND " + ConexionDB.fechaOrden("fecha_hora") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha_hora") + " < ? "
                 + "AND estado = ? ORDER BY id ASC";
         List<Venta> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
@@ -135,7 +134,8 @@ public class VentaDAO {
     public double totalVentasDelDia(LocalDate fecha, String sedeId) throws SQLException {
         boolean filtrarSede = sedeId != null && !sedeId.isEmpty();
         String sql = "SELECT COALESCE(SUM(total), 0.0) FROM venta "
-                + "WHERE fecha_hora >= ? AND fecha_hora < ? AND estado = ?"
+                + "WHERE " + ConexionDB.fechaOrden("fecha_hora") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha_hora") + " < ? AND estado = ?"
                 + (filtrarSede ? " AND sede_id = ?" : "");
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -176,8 +176,7 @@ public class VentaDAO {
         try (PreparedStatement ps = conn.prepareStatement(insVenta, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, v.getSerieComprobante());
             ps.setString(2, v.getNumeroComprobante());
-            ps.setString(3, (v.getFechaHora() == null ? LocalDateTime.now() : v.getFechaHora())
-                    .format(FMT_FECHA_HORA));
+            ps.setString(3, Formato.fechaHora(v.getFechaHora() == null ? LocalDateTime.now() : v.getFechaHora()));
             ps.setString(4, v.getSedeId());
             ps.setString(5, nz(v.getCajero()));
             ps.setString(6, v.getClienteNombre());
@@ -313,9 +312,7 @@ public class VentaDAO {
         v.setSerieComprobante(rs.getString("serie_comprobante"));
         v.setNumeroComprobante(rs.getString("numero_comprobante"));
         String fh = rs.getString("fecha_hora");
-        // PostgreSQL devuelve "fecha hora" con espacio; SQLite guarda el formato ISO con "T".
-        v.setFechaHora(fh == null || fh.isEmpty() ? LocalDateTime.now()
-                : LocalDateTime.parse(fh.replace(' ', 'T')));
+        v.setFechaHora(fh == null || fh.isEmpty() ? LocalDateTime.now() : Formato.leerFechaHora(fh));
         v.setSedeId(rs.getString("sede_id"));
         v.setCajero(nz(rs.getString("cajero")));
         v.setClienteNombre(rs.getString("cliente_nombre"));

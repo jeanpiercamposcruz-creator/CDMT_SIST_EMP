@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.ContratoAlquiler;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
@@ -24,9 +25,9 @@ public class ContratoAlquilerDAO {
 
     Consulta<Map<Integer, ContratoAlquiler>> consultaTodosConId() {
         return Consulta.porId("SELECT id, sede_id, fecha_inicio, fecha_fin, monto_mensual, arrendador, observaciones, rescindido "
-                + "FROM contrato_alquiler ORDER BY sede_id, fecha_inicio",
+                + "FROM contrato_alquiler ORDER BY sede_id, " + ConexionDB.fechaOrden("fecha_inicio"),
                 rs -> new ContratoAlquiler(rs.getString("sede_id"),
-                        LocalDate.parse(rs.getString("fecha_inicio")), LocalDate.parse(rs.getString("fecha_fin")),
+                        Formato.leerFecha(rs.getString("fecha_inicio")), Formato.leerFecha(rs.getString("fecha_fin")),
                         rs.getDouble("monto_mensual"), rs.getString("arrendador"), rs.getString("observaciones"),
                         rs.getInt("rescindido") == 1));
     }
@@ -130,16 +131,17 @@ public class ContratoAlquilerDAO {
     private static ContratoSolapadoException buscarCruce(Connection conn, ContratoAlquiler c, int idPropio)
             throws SQLException {
         String sql = "SELECT fecha_inicio, fecha_fin, arrendador FROM contrato_alquiler "
-                + "WHERE sede_id = ? AND rescindido = 0 AND id <> ? AND fecha_inicio <= ? AND fecha_fin >= ? "
-                + "ORDER BY fecha_inicio";
+                + "WHERE sede_id = ? AND rescindido = 0 AND id <> ? AND " + ConexionDB.fechaOrden("fecha_inicio")
+                + " <= ? AND " + ConexionDB.fechaOrden("fecha_fin") + " >= ? "
+                + "ORDER BY " + ConexionDB.fechaOrden("fecha_inicio");
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, c.getSedeId());
             ps.setInt(2, idPropio);
-            ps.setString(3, c.getFechaFin().toString());
+            ps.setString(3, Formato.fecha(c.getFechaFin()));
             ps.setString(4, c.getFechaInicio().toString());
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? new ContratoSolapadoException(c.getSedeId(),
-                        LocalDate.parse(rs.getString("fecha_inicio")), LocalDate.parse(rs.getString("fecha_fin")),
+                        Formato.leerFecha(rs.getString("fecha_inicio")), Formato.leerFecha(rs.getString("fecha_fin")),
                         rs.getString("arrendador")) : null;
             }
         }
@@ -169,8 +171,8 @@ public class ContratoAlquilerDAO {
 
     private static void poner(PreparedStatement ps, ContratoAlquiler c) throws SQLException {
         ps.setString(1, c.getSedeId());
-        ps.setString(2, c.getFechaInicio().toString());
-        ps.setString(3, c.getFechaFin().toString());
+        ps.setString(2, Formato.fecha(c.getFechaInicio()));
+        ps.setString(3, Formato.fecha(c.getFechaFin()));
         ps.setDouble(4, c.getMontoMensual());
         ps.setString(5, c.getArrendador());
         ps.setString(6, c.getObservaciones());

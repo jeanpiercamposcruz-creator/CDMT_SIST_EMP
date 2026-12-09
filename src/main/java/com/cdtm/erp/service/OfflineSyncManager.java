@@ -156,7 +156,7 @@ public final class OfflineSyncManager {
         Operacion op = new Operacion();
         op.id = UUID.randomUUID().toString();
         op.tipo = tipo;
-        op.fecha = LocalDateTime.now().toString();
+        op.fecha = com.cdtm.erp.util.Formato.fechaHora(LocalDateTime.now());
         op.payload = JsonLocal.escribir(payload);
         Cola c = leerCola();
         c.items.add(op);

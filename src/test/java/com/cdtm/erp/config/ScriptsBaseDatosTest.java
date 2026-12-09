@@ -115,4 +115,41 @@ public class ScriptsBaseDatosTest {
             }
         }
     }
+
+    @Test
+    public void lasFechasDelSeedEstanEnFormatoPeruano() throws SQLException {
+        String[][] cols = {{"alumno", "fecha_registro"}, {"alumno", "fecha_nacimiento"}, {"venta", "fecha_hora"},
+            {"movimiento_caja", "fecha"}, {"cuota_pension", "fecha_vencimiento"}, {"auditoria_eventos", "fecha_hora"},
+            {"contrato_alquiler", "fecha_inicio"}, {"asistencia", "fecha"}, {"kit_venta", "fecha_pedido"}};
+        for (String[] tc : cols) {
+            try (Statement st = conn.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tc[0] + " WHERE " + tc[1]
+                         + " NOT GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]*'")) {
+                rs.next();
+                assertEquals(tc[0] + "." + tc[1] + " fuera de dd/MM/yyyy", 0, rs.getInt(1));
+            }
+        }
+    }
+
+    @Test
+    public void ordenaFechasPeruanasCronologicamenteAlCruzarMesYAnio() throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            st.execute("CREATE TEMP TABLE f (fecha TEXT)");
+            st.execute("INSERT INTO f VALUES ('05/01/2027 08:00:00'), ('31/12/2026 23:59:59'), "
+                    + "('01/12/2026 10:00:00'), ('15/11/2026 09:00:00')");
+            String orden = ConexionDB.fechaOrdenTexto("fecha");
+            StringBuilder r = new StringBuilder();
+            try (ResultSet rs = st.executeQuery("SELECT fecha FROM f ORDER BY " + orden + " ASC")) {
+                while (rs.next()) {
+                    r.append(rs.getString(1), 0, 10).append(';');
+                }
+            }
+            assertEquals("15/11/2026;01/12/2026;31/12/2026;05/01/2027;", r.toString());
+            try (ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM f WHERE " + orden + " >= '2026-12-01 00:00:00' AND "
+                    + orden + " <= '2026-12-31 23:59:59'")) {
+                rs.next();
+                assertEquals(2, rs.getInt(1));
+            }
+        }
+    }
 }

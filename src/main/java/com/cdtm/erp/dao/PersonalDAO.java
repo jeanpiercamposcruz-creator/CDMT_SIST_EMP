@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.Personal;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
@@ -175,12 +176,12 @@ public class PersonalDAO {
         if (p.getFechaInicio() == null) {
             ps.setNull(i++, Types.VARCHAR);
         } else {
-            ps.setString(i++, p.getFechaInicio().toString());
+            ps.setString(i++, Formato.fecha(p.getFechaInicio()));
         }
         if (p.getFechaFin() == null) {
             ps.setNull(i++, Types.VARCHAR);
         } else {
-            ps.setString(i++, p.getFechaFin().toString());
+            ps.setString(i++, Formato.fecha(p.getFechaFin()));
         }
         ps.setDouble(i++, p.getSueldoFijo());
         ps.setString(i++, p.getJornada());
@@ -203,9 +204,9 @@ public class PersonalDAO {
         p.setCorreo(nz(rs.getString("correo")));
         p.setTipoContrato(rs.getString("tipo_contrato"));
         String fi = rs.getString("fecha_inicio");
-        p.setFechaInicio(fi == null || fi.isEmpty() ? null : LocalDate.parse(fi));
+        p.setFechaInicio(fi == null || fi.isEmpty() ? null : Formato.leerFecha(fi));
         String ff = rs.getString("fecha_fin");
-        p.setFechaFin(ff == null || ff.isEmpty() ? null : LocalDate.parse(ff));
+        p.setFechaFin(ff == null || ff.isEmpty() ? null : Formato.leerFecha(ff));
         p.setSueldoFijo(rs.getDouble("sueldo_fijo"));
         p.setJornada(rs.getString("jornada"));
         p.setPermiteMultisede(rs.getInt("permite_multisede") != 0);

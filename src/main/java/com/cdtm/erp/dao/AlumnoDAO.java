@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.Alumno;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
@@ -106,7 +107,7 @@ public class AlumnoDAO {
         String sql = "SELECT COUNT(*) FROM alumno WHERE fecha_registro = ?";
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, fecha.toString());
+            ps.setString(1, Formato.fecha(fecha));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }
@@ -114,7 +115,7 @@ public class AlumnoDAO {
     }
 
     public int contarPorMesRegistro(YearMonth mes) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM alumno WHERE fecha_registro >= ? AND fecha_registro < ?";
+        String sql = "SELECT COUNT(*) FROM alumno WHERE "+ConexionDB.fechaOrden("fecha_registro")+" >= ? AND "+ConexionDB.fechaOrden("fecha_registro")+" < ?";
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, mes.atDay(1).toString());
@@ -240,7 +241,7 @@ public class AlumnoDAO {
             ps.setString(i++, dni);
         }
         ps.setString(i++, nz(a.getSexo()));
-        ps.setString(i++, a.getFechaNacimiento() == null ? LocalDate.now().toString() : a.getFechaNacimiento().toString());
+        ps.setString(i++, Formato.fecha(a.getFechaNacimiento() == null ? LocalDate.now() : a.getFechaNacimiento()));
         ps.setString(i++, a.getDeporteId());
         ps.setString(i++, a.getSedeId());
         String hid = nz(a.getHorarioId()).trim();
@@ -261,7 +262,7 @@ public class AlumnoDAO {
         ps.setDouble(i++, a.getCostoMensualidad());
         ps.setInt(i++, a.getMeses());
         ps.setDouble(i++, a.getMontoPagado());
-        ps.setString(i++, a.getFechaRegistro() == null ? LocalDate.now().toString() : a.getFechaRegistro().toString());
+        ps.setString(i++, Formato.fecha(a.getFechaRegistro() == null ? LocalDate.now() : a.getFechaRegistro()));
         ps.setString(i++, nz(a.getContactoEmergenciaNombre()));
         ps.setString(i++, nz(a.getContactoEmergenciaTel()));
         ps.setInt(i++, a.isConsentimientoDatos() ? 1 : 0);
@@ -285,7 +286,7 @@ public class AlumnoDAO {
         a.setDni(nz(rs.getString("dni")));
         a.setSexo(rs.getString("sexo"));
         String fn = rs.getString("fecha_nacimiento");
-        a.setFechaNacimiento(fn == null || fn.isEmpty() ? null : LocalDate.parse(fn));
+        a.setFechaNacimiento(fn == null || fn.isEmpty() ? null : Formato.leerFecha(fn));
         a.setDeporteId(rs.getString("deporte_id"));
         a.setSedeId(rs.getString("sede_id"));
         a.setHorarioId(nz(rs.getString("horario_id")));
@@ -302,7 +303,7 @@ public class AlumnoDAO {
         a.setMeses(rs.getInt("meses"));
         a.setMontoPagado(rs.getDouble("monto_pagado"));
         String fr = rs.getString("fecha_registro");
-        a.setFechaRegistro(fr == null || fr.isEmpty() ? null : LocalDate.parse(fr));
+        a.setFechaRegistro(fr == null || fr.isEmpty() ? null : Formato.leerFecha(fr));
         a.setContactoEmergenciaNombre(nz(rs.getString("contacto_emergencia_nombre")));
         a.setContactoEmergenciaTel(nz(rs.getString("contacto_emergencia_tel")));
         a.setConsentimientoDatos(rs.getInt("consentimiento_datos") != 0);

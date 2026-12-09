@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.MovimientoCaja;
 import com.cdtm.erp.config.ConexionDB;
 import java.sql.Connection;
@@ -62,7 +63,8 @@ public class MovimientoCajaDAO {
     }
 
     public List<MovimientoCaja> listarPorSedeYMes(String sedeId, YearMonth mes) throws SQLException {
-        String sql = SELECT_COLS + "WHERE sede_id = ? AND fecha >= ? AND fecha < ? ORDER BY id ASC";
+        String sql = SELECT_COLS + "WHERE sede_id = ? AND " + ConexionDB.fechaOrden("fecha") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha") + " < ? ORDER BY id ASC";
         List<MovimientoCaja> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -170,7 +172,7 @@ public class MovimientoCajaDAO {
     }
 
     private static void enlazarCampos(PreparedStatement ps, MovimientoCaja m, int base) throws SQLException {
-        ps.setString(base + 1, m.getFecha() == null ? LocalDate.now().toString() : m.getFecha().toString());
+        ps.setString(base + 1, Formato.fecha(m.getFecha() == null ? LocalDate.now() : m.getFecha()));
         ps.setString(base + 2, m.getSedeId());
         ps.setString(base + 3, m.getTipo());
         ps.setString(base + 4, nz(m.getConcepto()));
@@ -186,7 +188,7 @@ public class MovimientoCajaDAO {
 
     private static MovimientoCaja mapear(ResultSet rs) throws SQLException {
         return new MovimientoCaja(
-                LocalDate.parse(rs.getString("fecha")),
+                Formato.leerFecha(rs.getString("fecha")),
                 rs.getString("sede_id"),
                 rs.getString("tipo"),
                 rs.getString("concepto"),

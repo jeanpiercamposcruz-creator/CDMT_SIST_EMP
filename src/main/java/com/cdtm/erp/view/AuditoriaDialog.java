@@ -7,6 +7,7 @@ import com.cdtm.erp.service.DatosCompartidos;
 import com.cdtm.erp.util.Combos;
 import com.cdtm.erp.util.Estilo;
 import com.cdtm.erp.util.Exportador;
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.util.ModeloSoloLectura;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
@@ -50,10 +51,13 @@ public class AuditoriaDialog extends JDialog {
         AuditoriaService.MOD_VENTAS, AuditoriaService.MOD_MATRICULA, AuditoriaService.MOD_ALUMNOS,
         AuditoriaService.MOD_PERSONAL, AuditoriaService.MOD_ASISTENCIA};
 
+    private static final java.time.format.DateTimeFormatter FMT_FILTRO = java.time.format.DateTimeFormatter
+            .ofPattern("dd/MM/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT);
+
     private final ModeloSoloLectura modelo = new ModeloSoloLectura(COLUMNAS);
     private final JTable tabla = new JTable(modelo);
-    private final JTextField txtDesde = new JTextField(LocalDate.now().minusDays(7).toString(), 9);
-    private final JTextField txtHasta = new JTextField(LocalDate.now().toString(), 9);
+    private final JTextField txtDesde = new JTextField(Formato.fecha(LocalDate.now().minusDays(7)), 9);
+    private final JTextField txtHasta = new JTextField(Formato.fecha(LocalDate.now()), 9);
     private final JComboBox<String> cmbSede;
     private final JComboBox<String> cmbModulo = Combos.textos(MODULOS);
     private final JTextField txtUsuario = new JTextField(14);
@@ -77,8 +81,8 @@ public class AuditoriaDialog extends JDialog {
         getContentPane().setBackground(Estilo.FONDO);
         JPanel norte = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         norte.setBackground(Color.WHITE);
-        txtDesde.setToolTipText("AAAA-MM-DD");
-        txtHasta.setToolTipText("AAAA-MM-DD");
+        txtDesde.setToolTipText("DD/MM/AAAA");
+        txtHasta.setToolTipText("DD/MM/AAAA");
         norte.add(Estilo.etiqueta("Desde"));
         norte.add(txtDesde);
         norte.add(Estilo.etiqueta("Hasta"));
@@ -132,10 +136,10 @@ public class AuditoriaDialog extends JDialog {
         final LocalDate desde;
         final LocalDate hasta;
         try {
-            desde = txtDesde.getText().trim().isEmpty() ? null : LocalDate.parse(txtDesde.getText().trim());
-            hasta = txtHasta.getText().trim().isEmpty() ? null : LocalDate.parse(txtHasta.getText().trim());
+            desde = txtDesde.getText().trim().isEmpty() ? null : LocalDate.parse(txtDesde.getText().trim(), FMT_FILTRO);
+            hasta = txtHasta.getText().trim().isEmpty() ? null : LocalDate.parse(txtHasta.getText().trim(), FMT_FILTRO);
         } catch (DateTimeParseException ex) {
-            com.cdtm.erp.ui.ModernDialog.message(this, "Use fechas con el formato AAAA-MM-DD.", "Fecha no válida",
+            com.cdtm.erp.ui.ModernDialog.message(this, "Use fechas con el formato DD/MM/AAAA.", "Fecha no válida",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -175,17 +179,26 @@ public class AuditoriaDialog extends JDialog {
         visibles.addAll(eventos);
         List<Object[]> filas = new ArrayList<>();
         for (Evento e : eventos) {
+            // Filas antiguas en ISO se muestran también como dd/MM/yyyy HH:mm:ss.
+            e.fechaHora = Formato.fechaHora(Formato.leerFechaHora(e.fechaHora));
             filas.add(new Object[]{e.fechaHora, e.usuarioEmail, e.rol, e.nombrePc, e.sede, e.modulo, e.accion,
                 e.detalle});
         }
         modelo.setFilas(filas);
+        // Tras el relayout de la tabla: deja visible el evento más reciente (última fila).
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            int ultima = tabla.getRowCount() - 1;
+            if (ultima >= 0) {
+                tabla.scrollRectToVisible(tabla.getCellRect(ultima, 0, true));
+            }
+        });
     }
 
     private void exportarPdf() {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Exportar a PDF");
         fc.setFileFilter(new FileNameExtensionFilter("Documento PDF", "pdf"));
-        fc.setSelectedFile(new File("auditoria_" + LocalDate.now() + ".pdf"));
+        fc.setSelectedFile(new File("auditoria_" + Formato.fecha(LocalDate.now()).replace('/', '-') + ".pdf"));
         if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -198,7 +211,7 @@ public class AuditoriaDialog extends JDialog {
             PdfWriter.getInstance(doc, out);
             doc.open();
             doc.add(new Paragraph("Bitácora de auditoría · CDMT ERP", new Font(Font.HELVETICA, 14, Font.BOLD)));
-            doc.add(new Paragraph("Generado el " + LocalDate.now() + " · " + visibles.size() + " eventos",
+            doc.add(new Paragraph("Generado el " + Formato.fecha(LocalDate.now()) + " · " + visibles.size() + " eventos",
                     new Font(Font.HELVETICA, 9)));
             PdfPTable t = new PdfPTable(new float[]{1.6f, 2.2f, 1f, 1.4f, 0.8f, 1.1f, 1.8f, 3.6f});
             t.setWidthPercentage(100);

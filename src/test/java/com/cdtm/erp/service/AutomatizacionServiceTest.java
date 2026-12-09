@@ -60,7 +60,7 @@ public class AutomatizacionServiceTest {
             throws SQLException {
         String sql = "INSERT INTO alumno (id, nombres, apellidos, sexo, fecha_nacimiento, deporte_id, sede_id, "
                 + "estado, costo_matricula, costo_mensualidad, meses, monto_pagado, fecha_registro) "
-                + "VALUES (?, 'Luis', 'Vega', 'M', '2014-03-10', 'DEP-FUT', 'SED-CSJ', ?, 50, ?, ?, ?, ?)";
+                + "VALUES (?, 'Luis', 'Vega', 'M', '10/03/2014', 'DEP-FUT', 'SED-CSJ', ?, 50, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, id);
             ps.setString(2, estado);
@@ -105,15 +105,15 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void generaLaCuotaDelMesConElMontoYLaFechaLimite() throws SQLException {
-        alumno("260001", "Activo", 90, 2, 140, "2026-10-05");
-        cuota("260001", 1, "2026-10-05", "Pagada");
-        cuota("260001", 2, "2026-11-05", "Pagada");
+        alumno("260001", "Activo", 90, 2, 140, "05/10/2026");
+        cuota("260001", 1, "05/10/2026", "Pagada");
+        cuota("260001", 2, "05/11/2026", "Pagada");
 
         AutomatizacionService.Resultado r = correr();
 
         assertEquals(1, r.getCuotasGeneradas());
         assertEquals(3, cuotas("260001"));
-        assertEquals("2026-12-10", texto("SELECT fecha_vencimiento FROM cuota_pension "
+        assertEquals("10/12/2026", texto("SELECT fecha_vencimiento FROM cuota_pension "
                 + "WHERE alumno_id = ? AND numero_cuota = 3", "260001"));
         assertEquals("Pendiente", texto("SELECT estado FROM cuota_pension "
                 + "WHERE alumno_id = ? AND numero_cuota = 3", "260001"));
@@ -124,12 +124,12 @@ public class AutomatizacionServiceTest {
     @Test
     public void laCuotaNuevaSumaUnMesAlContratoYLaDeudaDelAlumno() throws SQLException {
         // 50 + 90 x 2 = 230 contratados, 230 pagados: sin deuda. Con la cuota de diciembre debe 90.
-        alumno("260001", "Activo", 90, 2, 230, "2026-10-05");
-        cuota("260001", 1, "2026-10-05", "Pagada");
-        cuota("260001", 2, "2026-11-05", "Pagada");
+        alumno("260001", "Activo", 90, 2, 230, "05/10/2026");
+        cuota("260001", 1, "05/10/2026", "Pagada");
+        cuota("260001", 2, "05/11/2026", "Pagada");
         // Y el que ya debía queda con más deuda: 50 + 90 x 1 = 140 contratados, 0 pagados.
-        alumno("260002", "Activo", 90, 1, 0, "2026-11-20");
-        cuota("260002", 1, "2026-11-20", "Pendiente");
+        alumno("260002", "Activo", 90, 1, 0, "20/11/2026");
+        cuota("260002", 1, "20/11/2026", "Pendiente");
 
         correr();
 
@@ -144,8 +144,8 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void noDuplicaSiSeEjecutaOtraVezElMismoDia() throws SQLException {
-        alumno("260001", "Activo", 90, 1, 0, "2026-10-05");
-        cuota("260001", 1, "2026-10-05", "Pendiente");
+        alumno("260001", "Activo", 90, 1, 0, "05/10/2026");
+        cuota("260001", 1, "05/10/2026", "Pendiente");
 
         assertEquals(1, correr().getCuotasGeneradas());
         AutomatizacionService.Resultado segunda = correr();
@@ -159,10 +159,10 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void respetaLaCuotaQueYaVenceEnElMes() throws SQLException {
-        alumno("260001", "Activo", 90, 3, 0, "2026-10-20");
-        cuota("260001", 1, "2026-10-20", "Pendiente");
-        cuota("260001", 2, "2026-11-20", "Pendiente");
-        cuota("260001", 3, "2026-12-20", "Pendiente"); // fecha de matrícula, no el día 10
+        alumno("260001", "Activo", 90, 3, 0, "20/10/2026");
+        cuota("260001", 1, "20/10/2026", "Pendiente");
+        cuota("260001", 2, "20/11/2026", "Pendiente");
+        cuota("260001", 3, "20/12/2026", "Pendiente"); // fecha de matrícula, no el día 10
 
         assertEquals(0, correr().getCuotasGeneradas());
         assertEquals(3, cuotas("260001"));
@@ -170,8 +170,8 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void ignoraAlumnosInactivosYMatriculasFuturas() throws SQLException {
-        alumno("260001", "Inactivo", 90, 1, 0, "2026-10-05");
-        alumno("260002", "Activo", 90, 1, 0, "2027-01-05");
+        alumno("260001", "Inactivo", 90, 1, 0, "05/10/2026");
+        alumno("260002", "Activo", 90, 1, 0, "05/01/2027");
 
         assertEquals(0, correr().getCuotasGeneradas());
         assertEquals(0, cuotas("260001"));
@@ -180,9 +180,9 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void lasCuotasNumeranSinChocarConLasExistentes() throws SQLException {
-        alumno("260001", "Activo", 90, 5, 0, "2026-06-05");
-        cuota("260001", 1, "2026-06-05", "Pagada");
-        cuota("260001", 4, "2026-09-05", "Pagada");
+        alumno("260001", "Activo", 90, 5, 0, "05/06/2026");
+        cuota("260001", 1, "05/06/2026", "Pagada");
+        cuota("260001", 4, "05/09/2026", "Pagada");
 
         correr();
 
@@ -191,19 +191,19 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void unBecadoRecibeLaCuotaYaPagada() throws SQLException {
-        alumno("260001", "Activo", 0, 1, 0, "2026-10-05");
+        alumno("260001", "Activo", 0, 1, 0, "05/10/2026");
 
         correr();
 
         assertEquals("Pagada", texto("SELECT estado FROM cuota_pension WHERE alumno_id = ?", "260001"));
         assertEquals("Beca", texto("SELECT medio_pago FROM cuota_pension WHERE alumno_id = ?", "260001"));
-        assertEquals("2026-12-09", texto("SELECT fecha_pago FROM cuota_pension WHERE alumno_id = ?", "260001"));
+        assertEquals("09/12/2026", texto("SELECT fecha_pago FROM cuota_pension WHERE alumno_id = ?", "260001"));
     }
 
     @Test
     public void elSaldoAFavorCubreLaCuotaNueva() throws SQLException {
         // 50 + 90 x 1 = 140 contratados y 300 pagados: 160 a favor, alcanza para una mensualidad.
-        alumno("260001", "Activo", 90, 1, 300, "2026-10-05");
+        alumno("260001", "Activo", 90, 1, 300, "05/10/2026");
 
         correr();
 
@@ -232,12 +232,12 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void marcaVencidasSoloLasPendientesConFechaPasada() throws SQLException {
-        alumno("260001", "Activo", 90, 4, 0, "2026-09-05");
-        cuota("260001", 1, "2026-09-05", "Pendiente"); // vencida
-        cuota("260001", 2, "2026-10-05", "Pagada");    // pagada: no se toca
-        cuota("260001", 3, "2026-11-05", "Vencida");   // ya estaba
-        cuota("260001", 4, "2026-12-09", "Pendiente"); // vence hoy: todavía no
-        cuota("260001", 5, "2026-12-10", "Pendiente"); // futura
+        alumno("260001", "Activo", 90, 4, 0, "05/09/2026");
+        cuota("260001", 1, "05/09/2026", "Pendiente"); // vencida
+        cuota("260001", 2, "05/10/2026", "Pagada");    // pagada: no se toca
+        cuota("260001", 3, "05/11/2026", "Vencida");   // ya estaba
+        cuota("260001", 4, "09/12/2026", "Pendiente"); // vence hoy: todavía no
+        cuota("260001", 5, "10/12/2026", "Pendiente"); // futura
 
         AutomatizacionService.Resultado r = correr();
 
@@ -255,8 +255,8 @@ public class AutomatizacionServiceTest {
 
     @Test
     public void despuesDelDiaLimiteLaCuotaGeneradaPasaAVencida() throws SQLException {
-        alumno("260001", "Activo", 90, 1, 0, "2026-11-05");
-        cuota("260001", 1, "2026-11-05", "Pendiente");
+        alumno("260001", "Activo", 90, 1, 0, "05/11/2026");
+        cuota("260001", 1, "05/11/2026", "Pendiente");
 
         AutomatizacionService.ejecutarDiaria(conn, LocalDate.of(2026, 12, 11), 10, false);
 
@@ -273,7 +273,7 @@ public class AutomatizacionServiceTest {
     }
 
     private static ContratoAlquiler contrato(String sedeId, String fin, boolean rescindido) {
-        return new ContratoAlquiler(sedeId, LocalDate.of(2025, 1, 1), LocalDate.parse(fin), 1000, "", "", rescindido);
+        return new ContratoAlquiler(sedeId, LocalDate.of(2025, 1, 1), com.cdtm.erp.util.Formato.leerFecha(fin), 1000, "", "", rescindido);
     }
 
     @Test
@@ -281,10 +281,10 @@ public class AutomatizacionServiceTest {
         List<Sede> sedes = Arrays.asList(sede("A", "Alfa", true), sede("B", "Beta", true), sede("C", "Gamma", true),
                 sede("D", "Delta", true), sede("E", "Epsilon", true));
         List<ContratoAlquiler> contratos = Arrays.asList(
-                contrato("A", "2026-12-24", false),  // 15 días: avisa
-                contrato("B", "2026-12-25", false),  // 16 días: no
-                contrato("C", "2026-12-01", false),  // vencido hace 8 días
-                contrato("D", "2026-12-12", false));  // 3 días
+                contrato("A", "24/12/2026", false),  // 15 días: avisa
+                contrato("B", "25/12/2026", false),  // 16 días: no
+                contrato("C", "01/12/2026", false),  // vencido hace 8 días
+                contrato("D", "12/12/2026", false));  // 3 días
 
         List<AvisoContrato> avisos = AutomatizacionService.contratosDeSedesPorVencer(sedes, contratos, HOY);
 
@@ -303,10 +303,10 @@ public class AutomatizacionServiceTest {
         List<Sede> sedes = Arrays.asList(sede("A", "Alfa", true), sede("B", "Beta", true),
                 sede("C", "Gamma", false));
         List<ContratoAlquiler> contratos = Arrays.asList(
-                contrato("A", "2026-12-01", false),  // vencido, pero hay uno posterior
-                contrato("A", "2027-12-31", false),
-                contrato("B", "2026-12-12", true),   // rescindido: no cuenta
-                contrato("C", "2026-12-12", false)); // sede inactiva
+                contrato("A", "01/12/2026", false),  // vencido, pero hay uno posterior
+                contrato("A", "31/12/2027", false),
+                contrato("B", "12/12/2026", true),   // rescindido: no cuenta
+                contrato("C", "12/12/2026", false)); // sede inactiva
 
         assertTrue(AutomatizacionService.contratosDeSedesPorVencer(sedes, contratos, HOY).isEmpty());
     }

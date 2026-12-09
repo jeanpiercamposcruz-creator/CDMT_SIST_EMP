@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.CuotaPension;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
@@ -88,7 +89,7 @@ public class CuotaPensionDAO {
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, CuotaPension.ESTADO_PAGADA);
-            ps.setString(2, (fechaPago == null ? LocalDate.now() : fechaPago).toString());
+            ps.setString(2, Formato.fecha(fechaPago == null ? LocalDate.now() : fechaPago));
             ps.setString(3, nz(medioPago).isEmpty() ? "Efectivo" : medioPago);
             ps.setInt(4, id);
             return ps.executeUpdate() > 0;
@@ -144,13 +145,13 @@ public class CuotaPensionDAO {
     private static void enlazarCampos(PreparedStatement ps, CuotaPension c) throws SQLException {
         ps.setString(1, c.getAlumnoId());
         ps.setInt(2, Math.max(1, c.getNumeroCuota()));
-        ps.setString(3, (c.getFechaVencimiento() == null ? LocalDate.now() : c.getFechaVencimiento()).toString());
+        ps.setString(3, Formato.fecha(c.getFechaVencimiento() == null ? LocalDate.now() : c.getFechaVencimiento()));
         ps.setDouble(4, c.getMonto());
         ps.setString(5, c.getEstado());
         if (c.getFechaPago() == null) {
             ps.setNull(6, Types.VARCHAR);
         } else {
-            ps.setString(6, c.getFechaPago().toString());
+            ps.setString(6, Formato.fecha(c.getFechaPago()));
         }
         ps.setString(7, nz(c.getMedioPago()));
     }
@@ -162,10 +163,10 @@ public class CuotaPensionDAO {
                 rs.getInt("id"),
                 rs.getString("alumno_id"),
                 rs.getInt("numero_cuota"),
-                fv == null || fv.isEmpty() ? null : LocalDate.parse(fv),
+                fv == null || fv.isEmpty() ? null : Formato.leerFecha(fv),
                 rs.getDouble("monto"),
                 rs.getString("estado"),
-                fp == null || fp.isEmpty() ? null : LocalDate.parse(fp),
+                fp == null || fp.isEmpty() ? null : Formato.leerFecha(fp),
                 nz(rs.getString("medio_pago")));
     }
 

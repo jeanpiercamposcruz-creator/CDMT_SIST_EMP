@@ -7,7 +7,6 @@ import com.cdtm.erp.model.Usuario;
 import com.cdtm.erp.util.Seguridad;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Autenticación contra la tabla {@code usuario} de SQLite.
@@ -17,7 +16,6 @@ import java.time.format.DateTimeFormatter;
 public final class Autenticacion {
 
     private static final UsuarioDAO USUARIO_DAO = new UsuarioDAO();
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private Autenticacion() {
     }
@@ -41,7 +39,7 @@ public final class Autenticacion {
             if (cuenta == null || !cuenta.isActivo() || !claveOk) {
                 return null;
             }
-            USUARIO_DAO.actualizarUltimoAcceso(cuenta.getId(), LocalDateTime.now().format(FMT));
+            USUARIO_DAO.actualizarUltimoAcceso(cuenta.getId(), com.cdtm.erp.util.Formato.fechaHora(LocalDateTime.now()));
             return cuenta;
         } catch (SQLException ex) {
             ex.printStackTrace();

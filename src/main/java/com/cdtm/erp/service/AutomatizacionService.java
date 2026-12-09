@@ -153,9 +153,9 @@ public final class AutomatizacionService {
         List<Pendiente> faltan = new ArrayList<>();
         String sql = "SELECT a.id, a.costo_mensualidad, "
                 + "a.monto_pagado - (a.costo_matricula + a.costo_mensualidad * a.meses) AS credito "
-                + "FROM alumno a WHERE a.estado = 'Activo' AND a.fecha_registro <= ? AND NOT EXISTS ("
+                + "FROM alumno a WHERE a.estado = 'Activo' AND " + ConexionDB.fechaOrden(conn, "a.fecha_registro") + " <= ? AND NOT EXISTS ("
                 + "SELECT 1 FROM cuota_pension c WHERE c.alumno_id = a.id "
-                + "AND c.fecha_vencimiento >= ? AND c.fecha_vencimiento <= ?) ORDER BY a.id";
+                + "AND " + ConexionDB.fechaOrden(conn, "c.fecha_vencimiento") + " >= ? AND " + ConexionDB.fechaOrden(conn, "c.fecha_vencimiento") + " <= ?) ORDER BY a.id";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, fin.toString());
             ps.setString(2, inicio.toString());
@@ -190,10 +190,10 @@ public final class AutomatizacionService {
 
                 psIns.setString(1, p.alumnoId);
                 psIns.setInt(2, numero);
-                psIns.setString(3, limite.toString());
+                psIns.setString(3, com.cdtm.erp.util.Formato.fecha(limite));
                 psIns.setDouble(4, Math.max(0.0, p.mensualidad));
                 psIns.setString(5, pagada ? CuotaPension.ESTADO_PAGADA : CuotaPension.ESTADO_PENDIENTE);
-                psIns.setString(6, pagada ? hoy.toString() : null);
+                psIns.setString(6, pagada ? com.cdtm.erp.util.Formato.fecha(hoy) : null);
                 psIns.setString(7, !pagada ? "" : sinCobro ? MEDIO_BECA : MEDIO_SALDO_A_FAVOR);
                 psIns.executeUpdate();
 
@@ -222,7 +222,7 @@ public final class AutomatizacionService {
     // ------------------------------------------------------------------ cuotas vencidas
 
     private static int marcarVencidas(Connection conn, LocalDate hoy) throws SQLException {
-        String sql = "UPDATE cuota_pension SET estado = ? WHERE estado = ? AND fecha_vencimiento < ?";
+        String sql = "UPDATE cuota_pension SET estado = ? WHERE estado = ? AND " + ConexionDB.fechaOrden(conn, "fecha_vencimiento") + " < ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, CuotaPension.ESTADO_VENCIDA);
             ps.setString(2, CuotaPension.ESTADO_PENDIENTE);

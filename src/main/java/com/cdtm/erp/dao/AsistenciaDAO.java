@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.Asistencia;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
@@ -25,7 +26,7 @@ public class AsistenciaDAO {
     }
 
     Consulta<List<Asistencia>> consultaTodos() {
-        return Consulta.lista(SELECT_COLS + "ORDER BY fecha ASC, horario_id ASC, tipo ASC, ref ASC",
+        return Consulta.lista(SELECT_COLS + "ORDER BY " + ConexionDB.fechaOrden("fecha") + " ASC, horario_id ASC, tipo ASC, ref ASC",
                 AsistenciaDAO::mapear);
     }
 
@@ -36,7 +37,7 @@ public class AsistenciaDAO {
         String sql = SELECT_COLS + "WHERE fecha = ? AND tipo = ? AND ref = ? AND horario_id = ?";
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, fecha.toString());
+            ps.setString(1, Formato.fecha(fecha));
             ps.setString(2, tipo);
             ps.setString(3, ref);
             ps.setString(4, horarioId);
@@ -51,7 +52,7 @@ public class AsistenciaDAO {
         List<Asistencia> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, fecha.toString());
+            ps.setString(1, Formato.fecha(fecha));
             ps.setString(2, tipo);
             ps.setString(3, horarioId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -64,7 +65,7 @@ public class AsistenciaDAO {
     }
 
     public List<Asistencia> listarAsistenciasPersonalDesde(String personalId, LocalDate desde) throws SQLException {
-        String sql = SELECT_COLS + "WHERE tipo = ? AND ref = ? AND asistio = 1 AND fecha >= ?";
+        String sql = SELECT_COLS + "WHERE tipo = ? AND ref = ? AND asistio = 1 AND " + ConexionDB.fechaOrden("fecha") + " >= ?";
         List<Asistencia> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -81,7 +82,8 @@ public class AsistenciaDAO {
     }
 
     public List<Asistencia> listarAsistenciasPersonalEnMes(YearMonth mes) throws SQLException {
-        String sql = SELECT_COLS + "WHERE tipo = ? AND asistio = 1 AND fecha >= ? AND fecha < ?";
+        String sql = SELECT_COLS + "WHERE tipo = ? AND asistio = 1 AND " + ConexionDB.fechaOrden("fecha") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha") + " < ?";
         List<Asistencia> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -103,7 +105,7 @@ public class AsistenciaDAO {
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, a.getFecha().toString());
+            ps.setString(1, Formato.fecha(a.getFecha()));
             ps.setString(2, a.getTipo());
             ps.setString(3, a.getRef());
             ps.setString(4, a.getHorarioId());
@@ -119,7 +121,7 @@ public class AsistenciaDAO {
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             enlazarDetalle(ps, a, 1);
-            ps.setString(8, a.getFecha().toString());
+            ps.setString(8, Formato.fecha(a.getFecha()));
             ps.setString(9, a.getTipo());
             ps.setString(10, a.getRef());
             ps.setString(11, a.getHorarioId());
@@ -147,7 +149,7 @@ public class AsistenciaDAO {
         TransaccionBD.ejecutar(conn -> {
             try (PreparedStatement ps = conn.prepareStatement(UPSERT)) {
                 for (Asistencia a : asistencias) {
-                    ps.setString(1, a.getFecha().toString());
+                    ps.setString(1, Formato.fecha(a.getFecha()));
                     ps.setString(2, a.getTipo());
                     ps.setString(3, a.getRef());
                     ps.setString(4, a.getHorarioId());
@@ -164,7 +166,7 @@ public class AsistenciaDAO {
         String sql = "DELETE FROM asistencia WHERE fecha = ? AND tipo = ? AND ref = ? AND horario_id = ?";
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, fecha.toString());
+            ps.setString(1, Formato.fecha(fecha));
             ps.setString(2, tipo);
             ps.setString(3, ref);
             ps.setString(4, horarioId);
@@ -197,7 +199,7 @@ public class AsistenciaDAO {
 
     private static Asistencia mapear(ResultSet rs) throws SQLException {
         Asistencia a = new Asistencia(
-                LocalDate.parse(rs.getString("fecha")),
+                Formato.leerFecha(rs.getString("fecha")),
                 rs.getString("tipo"),
                 rs.getString("ref"),
                 rs.getString("horario_id"),

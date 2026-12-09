@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.config.TransaccionBD;
 import com.cdtm.erp.model.Usuario;
@@ -10,7 +11,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,7 +19,6 @@ public class UsuarioDAO {
 
     private static final String SELECT_COLS = "SELECT id, usuario, clave_hash, sal, nombre, rol, "
             + "personal_id, activo, ultimo_acceso, creado_en FROM usuario ";
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     public List<Usuario> listarTodos() throws SQLException {
         String sql = SELECT_COLS + "ORDER BY usuario ASC";
@@ -291,7 +290,7 @@ public class UsuarioDAO {
         ps.setInt(i++, u.isActivo() ? 1 : 0);
         enlazarFechaHora(ps, i++, u.getUltimoAcceso());
         String creadoEn = nz(u.getCreadoEn()).trim();
-        ps.setString(i, creadoEn.isEmpty() ? LocalDateTime.now().format(FMT) : creadoEn);
+        ps.setString(i, creadoEn.isEmpty() ? Formato.fechaHora(LocalDateTime.now()) : creadoEn);
     }
 
     /** Una fecha vacía se guarda como NULL: PostgreSQL no admite '' en columnas de fecha. */
@@ -303,10 +302,10 @@ public class UsuarioDAO {
         }
     }
 
-    /** Recorta fracciones y zona horaria que añade PostgreSQL: deja "yyyy-MM-dd HH:mm:ss". */
+    /** Deja "dd/MM/yyyy HH:mm:ss" (acepta la salida ISO de PostgreSQL, con fracciones y zona). */
     private static String leerFechaHora(ResultSet rs, String columna) throws SQLException {
-        String s = nz(rs.getString(columna)).replace('T', ' ');
-        return s.length() > 19 ? s.substring(0, 19) : s;
+        String s = nz(rs.getString(columna));
+        return s.isEmpty() ? s : Formato.fechaHora(Formato.leerFechaHora(s));
     }
 
     private static Usuario mapear(ResultSet rs) throws SQLException {

@@ -9,7 +9,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +30,6 @@ public final class AuditoriaService {
     public static final String MOD_PERSONAL = "Personal";
     public static final String MOD_ASISTENCIA = "Asistencia";
 
-    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final ExecutorService HILO = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "auditoria");
         t.setDaemon(true);
@@ -88,7 +86,7 @@ public final class AuditoriaService {
     private static Evento evento(String sede, String modulo, String accion, String detalle) {
         final Evento e = new Evento();
         e.opId = UUID.randomUUID().toString();
-        e.fechaHora = LocalDateTime.now().format(FMT);
+        e.fechaHora = com.cdtm.erp.util.Formato.fechaHora(LocalDateTime.now());
         e.usuarioEmail = DatosCompartidos.getEmailSesion();
         e.rol = DatosCompartidos.getRolSesion();
         e.nombrePc = PC;
@@ -122,15 +120,16 @@ public final class AuditoriaService {
     public static List<Evento> listar(LocalDate desde, LocalDate hasta, String sede, String modulo,
             String usuario) throws SQLException {
         asegurarTabla();
-        StringBuilder sql = new StringBuilder("SELECT op_id, fecha_hora, usuario_email, rol, nombre_pc, sede, "
-                + "modulo, accion, detalle FROM " + tabla + " WHERE 1 = 1");
+        String orden = ConexionDB.fechaOrdenTexto("fecha_hora");
+        StringBuilder sql = new StringBuilder("SELECT id, op_id, fecha_hora, usuario_email, rol, nombre_pc, sede, "
+                + "modulo, accion, detalle, " + orden + " AS orden FROM " + tabla + " WHERE 1 = 1");
         List<String> params = new ArrayList<>();
         if (desde != null) {
-            sql.append(" AND fecha_hora >= ?");
+            sql.append(" AND ").append(orden).append(" >= ?");
             params.add(desde + " 00:00:00");
         }
         if (hasta != null) {
-            sql.append(" AND fecha_hora <= ?");
+            sql.append(" AND ").append(orden).append(" <= ?");
             params.add(hasta + " 23:59:59");
         }
         if (sede != null && !sede.isEmpty()) {
@@ -145,7 +144,9 @@ public final class AuditoriaService {
             sql.append(" AND LOWER(usuario_email) LIKE ?");
             params.add("%" + usuario.trim().toLowerCase() + "%");
         }
-        sql.append(" ORDER BY fecha_hora DESC LIMIT 5000");
+        // Los 5000 más recientes, mostrados en orden cronológico: el primero arriba, el último abajo.
+        sql.insert(0, "SELECT op_id, fecha_hora, usuario_email, rol, nombre_pc, sede, modulo, accion, detalle FROM (")
+                .append(" ORDER BY orden DESC, id DESC LIMIT 5000) t ORDER BY orden ASC, id ASC");
         List<Evento> r = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql.toString())) {
@@ -180,7 +181,8 @@ public final class AuditoriaService {
         asegurarTabla();
         java.util.Map<String, String> conectados = new java.util.LinkedHashMap<>();
         String sql = "SELECT fecha_hora, usuario_email, nombre_pc, modulo, accion FROM " + tabla
-                + " WHERE fecha_hora >= ? ORDER BY fecha_hora ASC";
+                + " WHERE " + ConexionDB.fechaOrdenTexto("fecha_hora") + " >= ? ORDER BY "
+                + ConexionDB.fechaOrdenTexto("fecha_hora") + " ASC, id ASC";
         try (Connection conn = ConexionDB.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, LocalDate.now() + " 00:00:00");
             try (ResultSet rs = ps.executeQuery()) {

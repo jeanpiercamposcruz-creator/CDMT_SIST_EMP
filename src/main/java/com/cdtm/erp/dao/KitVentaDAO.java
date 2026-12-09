@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.KitVenta;
 import com.cdtm.erp.config.ConexionDB;
 import java.sql.Connection;
@@ -47,7 +48,8 @@ public class KitVentaDAO {
     }
 
     public List<KitVenta> listarPorSedeYMes(String sedeId, YearMonth mes) throws SQLException {
-        String sql = SELECT_COLS + "WHERE sede_id = ? AND fecha_pedido >= ? AND fecha_pedido < ? ORDER BY id ASC";
+        String sql = SELECT_COLS + "WHERE sede_id = ? AND " + ConexionDB.fechaOrden("fecha_pedido") + " >= ? AND "
+                + ConexionDB.fechaOrden("fecha_pedido") + " < ? ORDER BY id ASC";
         List<KitVenta> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -99,7 +101,7 @@ public class KitVentaDAO {
             if (fechaEntrega == null) {
                 ps.setNull(1, Types.VARCHAR);
             } else {
-                ps.setString(1, fechaEntrega.toString());
+                ps.setString(1, Formato.fecha(fechaEntrega));
             }
             ps.setInt(2, id);
             return ps.executeUpdate() > 0;
@@ -124,11 +126,11 @@ public class KitVentaDAO {
         ps.setString(6, nz(k.getTalla()));
         ps.setString(7, nz(k.getNombreCamiseta()));
         ps.setString(8, nz(k.getNumero()));
-        ps.setString(9, k.getFechaPedido() == null ? LocalDate.now().toString() : k.getFechaPedido().toString());
+        ps.setString(9, Formato.fecha(k.getFechaPedido() == null ? LocalDate.now() : k.getFechaPedido()));
         if (k.getFechaEntrega() == null) {
             ps.setNull(10, Types.VARCHAR);
         } else {
-            ps.setString(10, k.getFechaEntrega().toString());
+            ps.setString(10, Formato.fecha(k.getFechaEntrega()));
         }
         ps.setDouble(11, k.getPrecioPublico());
         ps.setDouble(12, k.getCostoConfeccion());
@@ -145,9 +147,9 @@ public class KitVentaDAO {
         k.setNombreCamiseta(nz(rs.getString("nombre_camiseta")));
         k.setNumero(nz(rs.getString("numero")));
         String fp = rs.getString("fecha_pedido");
-        k.setFechaPedido(fp == null || fp.isEmpty() ? null : LocalDate.parse(fp));
+        k.setFechaPedido(fp == null || fp.isEmpty() ? null : Formato.leerFecha(fp));
         String fe = rs.getString("fecha_entrega");
-        k.setFechaEntrega(fe == null || fe.isEmpty() ? null : LocalDate.parse(fe));
+        k.setFechaEntrega(fe == null || fe.isEmpty() ? null : Formato.leerFecha(fe));
         k.setPrecioPublico(rs.getDouble("precio_publico"));
         k.setCostoConfeccion(rs.getDouble("costo_confeccion"));
         return k;

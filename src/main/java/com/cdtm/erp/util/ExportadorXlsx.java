@@ -28,7 +28,7 @@ public final class ExportadorXlsx {
         JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Exportar a Excel");
         fc.setFileFilter(new FileNameExtensionFilter("Libro de Excel (*.xlsx)", "xlsx"));
-        fc.setSelectedFile(new File(nombreBase + "_" + LocalDate.now() + ".xlsx"));
+        fc.setSelectedFile(new File(nombreBase + "_" + Formato.fecha(LocalDate.now()).replace('/', '-') + ".xlsx"));
         if (fc.showSaveDialog(padre) != JFileChooser.APPROVE_OPTION) {
             return false;
         }

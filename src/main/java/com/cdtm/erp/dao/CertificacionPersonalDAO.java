@@ -1,5 +1,6 @@
 package com.cdtm.erp.dao;
 
+import com.cdtm.erp.util.Formato;
 import com.cdtm.erp.model.CertificacionPersonal;
 import com.cdtm.erp.config.ConexionDB;
 import java.sql.Connection;
@@ -28,7 +29,7 @@ public class CertificacionPersonalDAO {
     }
 
     public List<CertificacionPersonal> listarPorPersonal(String personalId) throws SQLException {
-        String sql = SELECT_COLS + "WHERE personal_id = ? ORDER BY fecha_vencimiento ASC, id ASC";
+        String sql = SELECT_COLS + "WHERE personal_id = ? ORDER BY " + ConexionDB.fechaOrden("fecha_vencimiento") + " ASC, id ASC";
         List<CertificacionPersonal> lista = new ArrayList<>();
         try (Connection conn = ConexionDB.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -107,7 +108,7 @@ public class CertificacionPersonalDAO {
         if (c.getFechaVencimiento() == null) {
             ps.setNull(4, Types.VARCHAR);
         } else {
-            ps.setString(4, c.getFechaVencimiento().toString());
+            ps.setString(4, Formato.fecha(c.getFechaVencimiento()));
         }
         ps.setString(5, c.getEstado());
     }
@@ -119,7 +120,7 @@ public class CertificacionPersonalDAO {
                 rs.getString("personal_id"),
                 rs.getString("nombre"),
                 nz(rs.getString("entidad")),
-                fv == null || fv.isEmpty() ? null : LocalDate.parse(fv),
+                fv == null || fv.isEmpty() ? null : Formato.leerFecha(fv),
                 rs.getString("estado"));
     }
 

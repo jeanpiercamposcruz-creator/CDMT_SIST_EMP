@@ -16,7 +16,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Properties;
 
@@ -176,6 +175,8 @@ public final class ConexionDB {
             // Los DAO envían fechas con setString (como en SQLite). Así PostgreSQL deduce el tipo
             // de cada parámetro según la columna: DATE, TIMESTAMP, TIMESTAMPTZ o CITEXT.
             ajustes.addDataSourceProperty("stringtype", "unspecified");
+            // Fechas peruanas: los DAO envían 'dd/MM/yyyy'; la salida sigue siendo ISO (los DAO leen ambas).
+            ajustes.setConnectionInitSql("SET datestyle = 'ISO, DMY'");
             try {
                 pool = new HikariDataSource(ajustes);
             } catch (RuntimeException ex) {
@@ -184,6 +185,35 @@ public final class ConexionDB {
             }
         }
         return pool.getConnection();
+    }
+
+    /**
+     * Expresión SQL que ordena/compara cronológicamente una columna de fecha. En SQLite las fechas son
+     * texto 'dd/MM/yyyy[ HH:mm:ss]' y se reordenan a 'yyyy-MM-dd[ HH:mm:ss]'; en PostgreSQL las columnas
+     * DATE/TIMESTAMP ya comparan bien (y auditoria_eventos.fecha_hora, TEXT, usa {@link #fechaOrdenTexto}).
+     * Los parámetros que se comparan contra esta expresión van en ISO ('yyyy-MM-dd').
+     */
+    public static String fechaOrden(String columna) {
+        try {
+            return esPostgres() ? columna : fechaOrdenTexto(columna);
+        } catch (SQLException ex) {
+            return fechaOrdenTexto(columna);
+        }
+    }
+
+    /** Igual que {@link #fechaOrden}, pero decide el motor por la conexión dada (servicios que la reciben). */
+    public static String fechaOrden(Connection conn, String columna) throws SQLException {
+        return conn.getMetaData().getDatabaseProductName().toLowerCase().contains("postgres")
+                ? columna : fechaOrdenTexto(columna);
+    }
+
+    /**
+     * Igual que {@link #fechaOrden} para una columna TEXT en cualquier motor (substr existe en ambos).
+     * Un valor que aún esté en ISO se deja tal cual, así una fila antigua no rompe el orden.
+     */
+    public static String fechaOrdenTexto(String c) {
+        return "(CASE WHEN substr(" + c + ",3,1) = '/' THEN substr(" + c + ",7,4)||'-'||substr(" + c
+                + ",4,2)||'-'||substr(" + c + ",1,2)||substr(" + c + ",11) ELSE " + c + " END)";
     }
 
     /** Comprueba la conectividad básica contra la base configurada. */
@@ -441,7 +471,34 @@ public final class ConexionDB {
             migrarSedes(conn);
             migrarModulosV2(conn);
             migrarUsuarios(conn);
+            migrarFechasPeruanas(conn);
             esquemaInicializado = true;
+        }
+    }
+
+    /** Columnas de fecha de SQLite; se guardan como 'dd/MM/yyyy' o 'dd/MM/yyyy HH:mm:ss'. */
+    private static final String[][] COLUMNAS_FECHA = {
+        {"alumno", "fecha_nacimiento"}, {"alumno", "fecha_registro"},
+        {"cuota_pension", "fecha_vencimiento"}, {"cuota_pension", "fecha_pago"},
+        {"asistencia", "fecha"}, {"kit_venta", "fecha_pedido"}, {"kit_venta", "fecha_entrega"},
+        {"movimiento_caja", "fecha"}, {"contrato_alquiler", "fecha_inicio"}, {"contrato_alquiler", "fecha_fin"},
+        {"personal", "fecha_inicio"}, {"personal", "fecha_fin"}, {"certificacion_personal", "fecha_vencimiento"},
+        {"venta", "fecha_hora"}, {"usuario", "creado_en"}, {"usuario", "ultimo_acceso"},
+        {"usuario", "clave_cambiada_en"}, {"auditoria_eventos", "fecha_hora"}
+    };
+
+    /** Migración idempotente: pasa a 'dd/MM/yyyy[ HH:mm:ss]' las fechas ISO que queden en la base SQLite. */
+    public static void migrarFechasPeruanas(Connection conn) throws SQLException {
+        try (Statement st = conn.createStatement()) {
+            for (String[] tc : COLUMNAS_FECHA) {
+                if (!tieneColumna(conn, tc[0], tc[1])) {
+                    continue;
+                }
+                String c = tc[1];
+                st.executeUpdate("UPDATE " + tc[0] + " SET " + c + " = substr(" + c + ",9,2)||'/'||substr(" + c
+                        + ",6,2)||'/'||substr(" + c + ",1,4)||replace(substr(" + c + ",11,9),'T',' ') WHERE "
+                        + c + " LIKE '____-__-__%'");
+            }
         }
     }
 
@@ -516,7 +573,7 @@ public final class ConexionDB {
             }
             int anio = java.time.LocalDate.now().getYear();
             st.execute("INSERT INTO contrato_alquiler (sede_id, fecha_inicio, fecha_fin, monto_mensual, arrendador, observaciones) "
-                    + "SELECT id, '" + anio + "-01-01', '" + anio + "-12-31', costo_mensual, '', 'Contrato inicial generado al migrar' "
+                    + "SELECT id, '01/01/" + anio + "', '31/12/" + anio + "', costo_mensual, '', 'Contrato inicial generado al migrar' "
                     + "FROM sede WHERE costo_mensual > 0 AND id NOT IN (SELECT sede_id FROM contrato_alquiler)");
         }
     }
@@ -601,7 +658,7 @@ public final class ConexionDB {
             } else {
                 ps.setString(5, personalId);
             }
-            ps.setString(6, LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            ps.setString(6, com.cdtm.erp.util.Formato.fechaHora(LocalDateTime.now()));
             ps.executeUpdate();
         }
     }
