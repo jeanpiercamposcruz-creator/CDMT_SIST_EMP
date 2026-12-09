@@ -641,29 +641,96 @@ CREATE POLICY prereg_erp_todo ON cdtm.preregistro_solicitudes FOR ALL TO cdtm_ap
 GRANT SELECT, INSERT, UPDATE, DELETE ON cdtm.preregistro_solicitudes TO cdtm_app;
 GRANT USAGE, SELECT ON SEQUENCE cdtm.preregistro_solicitudes_id_seq TO cdtm_app;
 
+-- true si los digitos son todos iguales o una escalera (12345678 / 87654321).
+CREATE OR REPLACE FUNCTION cdtm.preregistro_digitos_triviales(d TEXT) RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT d ~ '^(\d)\1*$' OR position(d IN '0123456789') > 0 OR position(d IN '9876543210') > 0
+$$;
+
+-- Nombre real: solo letras, sin letra repetida 3 veces, sin palabras de prueba y con un minimo de palabras.
+CREATE OR REPLACE FUNCTION cdtm.preregistro_nombre_valido(v TEXT, min_palabras INTEGER) RETURNS BOOLEAN
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT v ~ '^[[:alpha:] ''\-]+$' AND v !~* '([[:alpha:]])\1\1'
+       AND v !~* '(^|\s)(test|prueba|asdf|qwer|nombre|apellido|alumno|padre)(\s|$)'
+       AND array_length(regexp_split_to_array(btrim(v), '\s+'), 1) >= min_palabras
+$$;
+
 -- Punto de entrada del formulario web (POST /rest/v1/rpc/preregistro_enviar con la clave publica).
+-- Mismas reglas que web-preregistro/index.html y PreRegistroService.java.
 CREATE OR REPLACE FUNCTION public.preregistro_enviar(
     p_codigo TEXT, p_modalidad TEXT, p_nombres TEXT, p_apellidos TEXT, p_dni TEXT, p_sexo TEXT,
     p_fecha_nacimiento TEXT, p_deporte_id TEXT, p_sede_id TEXT, p_apoderado TEXT, p_celular TEXT,
     p_correo TEXT, p_seguro TEXT, p_observaciones TEXT, p_requiere_ayuda BOOLEAN, p_intentos INTEGER)
 RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = cdtm, public AS $$
+DECLARE
+    v_ayuda BOOLEAN := coalesce(p_requiere_ayuda, false);
+    v_nom TEXT := regexp_replace(btrim(coalesce(p_nombres, '')), '\s+', ' ', 'g');
+    v_ape TEXT := regexp_replace(btrim(coalesce(p_apellidos, '')), '\s+', ' ', 'g');
+    v_apo TEXT := regexp_replace(btrim(coalesce(p_apoderado, '')), '\s+', ' ', 'g');
+    v_dni TEXT := coalesce(btrim(p_dni), '');
+    v_cel TEXT := regexp_replace(coalesce(p_celular, ''), '\D', '', 'g');
+    v_cor TEXT := lower(btrim(coalesce(p_correo, '')));
+    v_seg TEXT := btrim(coalesce(p_seguro, ''));
+    v_fec TEXT := btrim(coalesce(p_fecha_nacimiento, ''));
+    v_dom TEXT;
+    v_nac DATE;
+    v_anio INTEGER := extract(year FROM current_date)::int;
 BEGIN
     IF coalesce(btrim(p_codigo), '') !~ '^PR-[A-Z0-9]{6,12}$' THEN
         RAISE EXCEPTION 'codigo invalido';
     END IF;
+    -- Obligatorios salvo en la alerta de ayuda, que puede llegar incompleta (vacio = falta, nunca basura).
+    IF NOT v_ayuda AND (v_nom = '' OR v_ape = '' OR v_apo = '' OR v_cel = ''
+            OR coalesce(p_deporte_id, '') = '' OR coalesce(p_sede_id, '') = '') THEN
+        RAISE EXCEPTION 'faltan datos obligatorios';
+    END IF;
+    IF v_nom <> '' AND NOT cdtm.preregistro_nombre_valido(v_nom, 1) THEN RAISE EXCEPTION 'nombres no validos'; END IF;
+    IF v_ape <> '' AND NOT cdtm.preregistro_nombre_valido(v_ape, 2) THEN RAISE EXCEPTION 'apellidos no validos'; END IF;
+    IF v_apo <> '' AND NOT cdtm.preregistro_nombre_valido(v_apo, 2) THEN RAISE EXCEPTION 'apoderado no valido'; END IF;
+    IF v_dni <> '' AND (v_dni !~ '^\d{8}$' OR v_dni LIKE '00%' OR cdtm.preregistro_digitos_triviales(v_dni)) THEN
+        RAISE EXCEPTION 'DNI no valido. Ingrese los 8 digitos reales del documento';
+    END IF;
+    IF v_cel <> '' AND (v_cel !~ '^9\d{8}$' OR cdtm.preregistro_digitos_triviales(v_cel)
+            OR cdtm.preregistro_digitos_triviales(substr(v_cel, 2))
+            OR (SELECT count(DISTINCT c) FROM regexp_split_to_table(v_cel, '') c) < 3) THEN
+        RAISE EXCEPTION 'Ingrese un numero de celular real de 9 digitos';
+    END IF;
+    IF v_cor <> '' THEN
+        v_dom := substring(v_cor FROM '@([a-z0-9\-]+)\.');
+        IF v_cor !~ '^[a-z0-9._%+\-]+@[a-z0-9\-]+(\.[a-z]{2,})+$' OR length(v_dom) < 2 OR v_dom ~ '^(.)\1*$'
+                OR v_dom ~ '^\d+$' OR v_dom IN ('cmt', 'test', 'ejemplo', 'example', 'correo', 'mail', 'prueba') THEN
+            RAISE EXCEPTION 'Ingrese un correo con un dominio valido (ej. nombre@gmail.com)';
+        END IF;
+    END IF;
+    IF v_fec <> '' THEN
+        IF v_fec !~ '^\d{2}/\d{2}/\d{4}$' THEN RAISE EXCEPTION 'fecha de nacimiento no valida'; END IF;
+        BEGIN
+            v_nac := make_date(substr(v_fec, 7, 4)::int, substr(v_fec, 4, 2)::int, substr(v_fec, 1, 2)::int);
+        EXCEPTION WHEN others THEN
+            RAISE EXCEPTION 'fecha de nacimiento no valida';
+        END;
+        IF extract(year FROM v_nac) NOT BETWEEN v_anio - 17 AND v_anio - 5 THEN
+            RAISE EXCEPTION 'Edad fuera de rango: solo se aceptan alumnos de 5 a 17 anos (categorias % a %)', v_anio - 17, v_anio - 5;
+        END IF;
+    END IF;
+    IF v_seg <> '' AND v_seg NOT IN ('Sin seguro', 'SIS', 'EsSalud', 'Rimac Seguros', 'Pacifico Seguros', 'Mapfre',
+            'La Positiva', 'Sanitas', 'Otro')
+            AND NOT (v_seg ~ '^Otro: [[:alpha:] ]{3,40}$' AND v_seg !~* '([[:alpha:]])\1\1') THEN
+        RAISE EXCEPTION 'seguro no valido';
+    END IF;
+    IF v_ayuda AND v_nom = '' THEN v_nom := '(sin nombre)'; END IF;
+    IF v_ayuda AND v_ape = '' THEN v_ape := '(pendiente)'; END IF;
     -- shortcut: antispam basico por celular (max 5 pendientes); para trafico real usar rate limit en Edge Function.
     IF (SELECT count(*) FROM cdtm.preregistro_solicitudes
-        WHERE celular = coalesce(btrim(p_celular), '') AND estado = 'Pendiente') >= 5 THEN
+        WHERE celular = v_cel AND estado = 'Pendiente') >= 5 THEN
         RAISE EXCEPTION 'demasiadas solicitudes';
     END IF;
     INSERT INTO cdtm.preregistro_solicitudes (codigo_solicitud, modalidad, nombres, apellidos, dni, sexo,
         fecha_nacimiento, deporte_id, sede_id, apoderado, celular, correo, seguro, observaciones,
         requiere_ayuda, intentos_fallidos)
-    VALUES (btrim(p_codigo), p_modalidad, btrim(coalesce(p_nombres, '')), btrim(coalesce(p_apellidos, '')),
-        coalesce(btrim(p_dni), ''), coalesce(p_sexo, ''), left(coalesce(btrim(p_fecha_nacimiento), ''), 10),
-        left(coalesce(p_deporte_id, ''), 10), left(coalesce(p_sede_id, ''), 10), btrim(coalesce(p_apoderado, '')),
-        coalesce(btrim(p_celular), ''), lower(btrim(coalesce(p_correo, ''))), btrim(coalesce(p_seguro, '')),
-        left(btrim(coalesce(p_observaciones, '')), 300), coalesce(p_requiere_ayuda, false),
+    VALUES (btrim(p_codigo), p_modalidad, v_nom, v_ape, v_dni, coalesce(p_sexo, ''), v_fec,
+        left(coalesce(p_deporte_id, ''), 10), left(coalesce(p_sede_id, ''), 10), v_apo,
+        v_cel, v_cor, v_seg, left(btrim(coalesce(p_observaciones, '')), 300), v_ayuda,
         least(greatest(coalesce(p_intentos, 0), 0), 99))
     ON CONFLICT (codigo_solicitud) DO UPDATE SET   -- reenvio de la misma solicitud (p.ej. alerta de ayuda)
         modalidad = EXCLUDED.modalidad, nombres = EXCLUDED.nombres, apellidos = EXCLUDED.apellidos,

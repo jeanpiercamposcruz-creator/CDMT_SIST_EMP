@@ -78,6 +78,102 @@ public final class PreRegistroService {
         return f;
     }
 
+    // ---- Validaciones contra datos falsos o de prueba (mismas reglas que el formulario web y Supabase) ----
+
+    public static final int EDAD_MIN = 5, EDAD_MAX = 17;
+    public static final String MSG_DNI = "DNI no valido. Ingrese los 8 digitos reales del documento";
+    public static final String MSG_CELULAR = "Ingrese un numero de celular real de 9 digitos";
+    public static final String MSG_CORREO = "Ingrese un correo con un dominio valido (ej. nombre@gmail.com)";
+    public static final List<String> SEGUROS = java.util.Arrays.asList("", "Sin seguro", "SIS", "EsSalud",
+            "Rimac Seguros", "Pacifico Seguros", "Mapfre", "La Positiva", "Sanitas", "Otro");
+    private static final List<String> DOMINIOS_PRUEBA = java.util.Arrays.asList(
+            "cmt", "test", "ejemplo", "example", "correo", "mail", "prueba");
+    private static final java.util.regex.Pattern PALABRAS_PRUEBA = java.util.regex.Pattern.compile(
+            "(?iu)\\b(test|prueba|asdf|qwer|nombre|apellido|alumno|padre)\\b");
+
+    public static String msgEdad(int anioActual) {
+        return "Edad fuera de rango: solo se aceptan alumnos de " + EDAD_MIN + " a " + EDAD_MAX
+                + " anos (categorias " + (anioActual - EDAD_MAX) + " a " + (anioActual - EDAD_MIN) + ")";
+    }
+
+    /** Categoria = anio de nacimiento: valido si esta entre (anio actual - 17) y (anio actual - 5). */
+    public static boolean anioPermitido(int anioNac, int anioActual) {
+        return anioNac >= anioActual - EDAD_MAX && anioNac <= anioActual - EDAD_MIN;
+    }
+
+    /** dd/MM/yyyy real del calendario y dentro del rango de categorias. Vacio = "" (opcional). */
+    public static String validarFechaNacimiento(String v, java.time.LocalDate hoy) {
+        if (vacio(v)) return "";
+        java.time.LocalDate d;
+        try {
+            d = java.time.LocalDate.parse(v.trim(), java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+        } catch (java.time.format.DateTimeParseException e) {
+            return "Fecha no valida. Use dd/mm/aaaa con una fecha real";
+        }
+        return anioPermitido(d.getYear(), hoy.getYear()) ? "" : msgEdad(hoy.getYear());
+    }
+
+    /** true si todos los digitos son iguales o forman una escalera ascendente/descendente. */
+    private static boolean trivial(String d) {
+        boolean iguales = true, sube = true, baja = true;
+        for (int i = 1; i < d.length(); i++) {
+            int a = d.charAt(i - 1), b = d.charAt(i);
+            iguales &= a == b;
+            sube &= b - a == 1;
+            baja &= a - b == 1;
+        }
+        return iguales || sube || baja;
+    }
+
+    public static String validarDni(String v) {
+        if (vacio(v)) return "";
+        String d = v.trim();
+        return !d.matches("\\d{8}") || trivial(d) || d.startsWith("00") ? MSG_DNI : "";
+    }
+
+    public static String validarCelular(String v) {
+        String d = soloDigitos(v);
+        if (!d.matches("9\\d{8}")) return MSG_CELULAR;
+        // "900000000"/"911111111": el resto tras el 9 es trivial; menos de 3 digitos distintos tambien se rechaza
+        return trivial(d) || trivial(d.substring(1)) || d.chars().distinct().count() < 3 ? MSG_CELULAR : "";
+    }
+
+    public static String validarCorreo(String v) {
+        if (vacio(v)) return "";
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^[a-z0-9._%+\\-]+@([a-z0-9\\-]+)((\\.[a-z]{2,})+)$").matcher(v.trim().toLowerCase(Locale.ROOT));
+        if (!m.matches()) return MSG_CORREO;
+        String dom = m.group(1);
+        boolean igual = dom.chars().distinct().count() == 1;
+        return dom.length() < 2 || igual || dom.matches("\\d+") || DOMINIOS_PRUEBA.contains(dom) ? MSG_CORREO : "";
+    }
+
+    /** Valor del selector; si es "Otro: xxx" el detalle debe ser 3-40 letras/espacios sin letras repetidas x3. */
+    public static String validarSeguro(String v) {
+        if (vacio(v) || SEGUROS.contains(v.trim())) return "";
+        String t = v.trim();
+        if (t.startsWith("Otro:")) {
+            String det = t.substring(5).trim();
+            if (det.matches("[\\p{L} ]{3,40}") && !det.matches("(?iu).*(\\p{L})\\1\\1.*")) return "";
+            return "Indique el seguro solo con letras (3 a 40 caracteres)";
+        }
+        return "Seleccione un seguro de la lista";
+    }
+
+    /** Nombre ya en Title Case: solo letras, sin "aaa", sin palabras de prueba y con un minimo de palabras. */
+    public static String validarNombre(String v, int minPalabras) {
+        String t = tituloPropio(v);
+        if (t.isEmpty()) return "Complete este campo";
+        if (!t.matches("[\\p{L} '\\-]+")) return "Escriba solo letras, sin numeros ni simbolos";
+        if (t.matches("(?iu).*(\\p{L})\\1\\1.*")) return "No repita la misma letra 3 o mas veces seguidas";
+        if (PALABRAS_PRUEBA.matcher(t).find()) return "Escriba el nombre real, no datos de prueba";
+        if (t.split(" ").length < minPalabras) {
+            return minPalabras == 2 ? "Escriba al menos dos palabras (ej. nombre y apellido)" : "Complete este campo";
+        }
+        return "";
+    }
+
     private static boolean vacio(String s) {
         return s == null || s.trim().isEmpty();
     }

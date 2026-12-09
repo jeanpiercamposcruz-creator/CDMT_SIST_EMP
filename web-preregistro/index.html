@@ -19,6 +19,7 @@
   input, select, textarea { width:100%; font-size:1em; padding:13px 14px; border:2px solid #cfd8d2; border-radius:10px; background:#fff; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--verde); }
   .error input, .error select { border-color:var(--rojo); background:#FFF5F4; }
+  .resumen { display:none; background:#FFF5F4; border:2px solid var(--rojo); color:var(--rojo); border-radius:12px; padding:12px 14px; margin-bottom:14px; font-weight:600; }
   .msg { color:var(--rojo); font-size:.88em; min-height:1.2em; margin-top:4px; }
   .modos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .modo { border:3px solid #cfd8d2; border-radius:14px; padding:16px 10px; text-align:center; cursor:pointer; background:#fff; font-weight:700; }
@@ -53,12 +54,13 @@
       <a class="mail" id="lnkMail">Correo</a></div>
   </div>
 
+  <div class="resumen" id="resumen" role="alert"></div>
   <form id="f" novalidate>
     <fieldset>
       <legend>1. ¿Dónde está usted?</legend>
       <div class="modos campo" data-campo="modalidad">
-        <label class="modo"><input type="radio" name="modalidad" value="Presencial">🏟️ Presencial<small>Estoy en la sede</small></label>
-        <label class="modo"><input type="radio" name="modalidad" value="Virtual">🏠 Virtual<small>Desde mi casa</small></label>
+        <label class="modo"><input type="radio" name="modalidad" value="Presencial">Presencial<small>Estoy en la sede</small></label>
+        <label class="modo"><input type="radio" name="modalidad" value="Virtual">Virtual<small>Desde mi casa</small></label>
       </div>
       <div class="msg" id="m-modalidad"></div>
     </fieldset>
@@ -73,7 +75,8 @@
       <div class="campo"><label for="fnac">Fecha de nacimiento <span class="opc">(opcional, dd/mm/aaaa)</span></label><input id="fnac" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa"><div class="msg"></div></div>
       <div class="campo"><label for="deporte">Deporte</label><select id="deporte"><option value="">Elija un deporte…</option></select><div class="msg"></div></div>
       <div class="campo"><label for="sede">Sede</label><select id="sede"><option value="">Elija una sede…</option></select><div class="msg"></div></div>
-      <div class="campo"><label for="seguro">Seguro de salud <span class="opc">(opcional)</span></label><input id="seguro" maxlength="50" placeholder="SIS, EsSalud…"><div class="msg"></div></div>
+      <div class="campo"><label for="seguro">Seguro de salud <span class="opc">(opcional)</span></label><select id="seguro"><option value="">No especificado / Opcional</option><option>Sin seguro</option><option>SIS</option><option>EsSalud</option><option>Rimac Seguros</option><option>Pacifico Seguros</option><option>Mapfre</option><option>La Positiva</option><option>Sanitas</option><option>Otro</option></select><div class="msg"></div></div>
+      <div class="campo" id="cajaSeguroOtro" hidden><label for="seguroOtro">Nombre del seguro</label><input id="seguroOtro" maxlength="40"><div class="msg"></div></div>
     </fieldset>
 
     <fieldset>
@@ -112,19 +115,38 @@ const titulo = s => s.replace(/\s+/g, " ").trim().toLowerCase().replace(/(^|[ \-
 const LETRAS = /^[\p{L} '\-]*$/u;
 const modalidad = () => (document.querySelector("input[name=modalidad]:checked") || {}).value || "";
 
-// Regla por campo: devuelve "" si está bien o el mensaje corto.
+// Regla por campo: devuelve "" si esta bien o el mensaje. Mismas reglas que PreRegistroService y Supabase.
+const EDAD_MIN = 5, EDAD_MAX = 17, ANIO = new Date().getFullYear();
+const MSG_EDAD = `Edad fuera de rango: solo se aceptan alumnos de ${EDAD_MIN} a ${EDAD_MAX} anos (categorias ${ANIO - EDAD_MAX} a ${ANIO - EDAD_MIN})`;
+const DOMINIOS_PRUEBA = ["cmt", "test", "ejemplo", "example", "correo", "mail", "prueba"];
+const PRUEBA = /(^|\s)(test|prueba|asdf|qwer|nombre|apellido|alumno|padre)(\s|$)/iu;
+// true si todos los digitos son iguales o son una escalera (12345678 / 87654321)
+const trivial = d => [...d].every((c, i) => !i || c === d[0]) || [...d].every((c, i) => !i || c - d[i - 1] === 1) || [...d].every((c, i) => !i || d[i - 1] - c === 1);
+const nombre = min => v => { v = titulo(v);
+  if (!v) return "Complete este campo";
+  if (!LETRAS.test(v)) return "Escriba solo letras, sin numeros ni simbolos";
+  if (/(\p{L})\1\1/iu.test(v)) return "No repita la misma letra 3 o mas veces seguidas";
+  if (PRUEBA.test(v)) return "Escriba el nombre real, no datos de prueba";
+  return v.split(" ").length < min ? (min === 2 ? "Escriba al menos dos palabras (ej. nombre y apellido)" : "Complete este campo") : ""; };
 const reglas = {
-  nombres: v => !v ? "Escriba los nombres" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
-  apellidos: v => !v ? "Escriba los apellidos" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
-  apoderado: v => !v ? "Escriba su nombre" : !LETRAS.test(v) ? "Escribe solo letras, sin números" : "",
-  dni: v => v && !/^\d{8}$/.test(v) ? "El DNI tiene 8 números" : "",
-  celular: v => !v ? "Escriba su celular" : !/^9\d{8}$/.test(v) ? "Son 9 números y empieza con 9" : "",
-  correo: v => v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? "Revise el correo (falta @ o punto)" : "",
-  fnac: v => { if (!v) return ""; const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (!m) return "Use dd/mm/aaaa";
-    const d = new Date(+m[3], m[2] - 1, +m[1]); return d.getDate() != +m[1] || d.getMonth() != m[2] - 1 || d > new Date() || +m[3] < 1990 ? "Fecha no válida" : ""; },
+  nombres: nombre(1),
+  apellidos: v => { const m = nombre(2)(v); return m.startsWith("Escriba al menos") ? "Escriba apellido paterno y materno" : m; },
+  apoderado: nombre(2),
+  dni: v => v && (!/^\d{8}$/.test(v) || trivial(v) || v.startsWith("00")) ? "DNI no valido. Ingrese los 8 digitos reales del documento" : "",
+  celular: v => { const d = v.replace(/\D/g, "");
+    return !/^9\d{8}$/.test(d) || trivial(d) || trivial(d.slice(1)) || new Set(d).size < 3 ? "Ingrese un numero de celular real de 9 digitos" : ""; },
+  correo: v => { if (!v) return ""; const m = /^[a-z0-9._%+\-]+@([a-z0-9\-]+)((\.[a-z]{2,})+)$/.exec(v.toLowerCase());
+    return !m || m[1].length < 2 || new Set(m[1]).size === 1 || /^\d+$/.test(m[1]) || DOMINIOS_PRUEBA.includes(m[1]) ? "Ingrese un correo con un dominio valido (ej. nombre@gmail.com)" : ""; },
+  fnac: v => { if (!v) return ""; const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v); if (!m) return "Fecha no valida. Use dd/mm/aaaa con una fecha real";
+    const d = new Date(+m[3], m[2] - 1, +m[1]);
+    if (d.getDate() != +m[1] || d.getMonth() != m[2] - 1) return "Fecha no valida. Use dd/mm/aaaa con una fecha real";
+    return +m[3] < ANIO - EDAD_MAX || +m[3] > ANIO - EDAD_MIN ? MSG_EDAD : ""; },
   deporte: v => !v ? "Elija un deporte" : "",
   sede: v => !v ? "Elija una sede" : "",
+  seguroOtro: v => $("seguro").value !== "Otro" ? "" : /^[\p{L} ]{3,40}$/u.test(v) && !/(\p{L})\1\1/iu.test(v) ? "" : "Indique el seguro solo con letras (3 a 40 caracteres)",
 };
+const CAMPOS = ["nombres", "apellidos", "dni", "fnac", "deporte", "sede", "seguroOtro", "apoderado", "celular", "correo"];
+const seguro = () => $("seguro").value === "Otro" ? "Otro: " + $("seguroOtro").value.replace(/\s+/g, " ").trim() : $("seguro").value;
 
 function marcar(id, msg) {
   const caja = $(id).closest(".campo");
@@ -155,7 +177,8 @@ $("fnac").addEventListener("input", e => { let d = $("fnac").value.replace(/\D/g
   $("fnac").value = d.length > 4 && !d.includes("/") ? d.slice(0,2) + "/" + d.slice(2,4) + "/" + d.slice(4) : d; marcar("fnac", ""); });
 $("fnac").addEventListener("blur", () => validar("fnac", true));
 $("correo").addEventListener("blur", () => { $("correo").value = $("correo").value.trim().toLowerCase(); validar("correo", true); });
-$("seguro").addEventListener("blur", () => { $("seguro").value = $("seguro").value.replace(/\s+/g, " ").trim(); });
+$("seguro").addEventListener("change", () => { $("cajaSeguroOtro").hidden = $("seguro").value !== "Otro"; marcar("seguroOtro", ""); });
+$("seguroOtro").addEventListener("blur", () => { $("seguroOtro").value = titulo($("seguroOtro").value); validar("seguroOtro", true); });
 ["deporte", "sede"].forEach(id => $(id).addEventListener("change", () => validar(id, false)));
 document.querySelectorAll("input[name=modalidad]").forEach(r => r.addEventListener("change", () => { $("m-modalidad").textContent = ""; actualizarAyuda(); }));
 
@@ -180,15 +203,16 @@ async function rpc(nombre, cuerpo) {
 
 function datos(ayuda) {
   return { p_codigo: codigo, p_modalidad: modalidad() || "Presencial",
-    p_nombres: titulo($("nombres").value) || "(sin nombre)", p_apellidos: titulo($("apellidos").value) || "(pendiente)",
-    p_dni: /^\d{8}$/.test($("dni").value) ? $("dni").value : "",
+    p_nombres: reglas.nombres($("nombres").value) ? "" : titulo($("nombres").value),
+    p_apellidos: reglas.apellidos($("apellidos").value) ? "" : titulo($("apellidos").value),
+    p_dni: reglas.dni($("dni").value) ? "" : $("dni").value,
     p_sexo: (document.querySelector("input[name=sexo]:checked") || {}).value || "",
     p_fecha_nacimiento: reglas.fnac($("fnac").value) ? "" : $("fnac").value,
     p_deporte_id: $("deporte").value, p_sede_id: $("sede").value,
-    p_apoderado: LETRAS.test($("apoderado").value) ? titulo($("apoderado").value) : "",
-    p_celular: /^9\d{8}$/.test($("celular").value.replace(/\D/g, "")) ? $("celular").value.replace(/\D/g, "") : "",
+    p_apoderado: reglas.apoderado($("apoderado").value) ? "" : titulo($("apoderado").value),
+    p_celular: reglas.celular($("celular").value) ? "" : $("celular").value.replace(/\D/g, ""),
     p_correo: reglas.correo($("correo").value.trim()) ? "" : $("correo").value.trim(),
-    p_seguro: $("seguro").value.trim(), p_observaciones: $("obs").value.trim(),
+    p_seguro: reglas.seguroOtro($("seguroOtro").value.trim()) ? "" : seguro(), p_observaciones: $("obs").value.trim(),
     p_requiere_ayuda: ayuda, p_intentos: Math.min(errores, 99) };
 }
 
@@ -199,7 +223,7 @@ async function enviarAlerta() {
     const d = datos(true);
     d.p_observaciones = ("[PIDE AYUDA] " + d.p_observaciones).trim();
     await rpc("preregistro_enviar", d);
-    $("btnPedirAyuda").textContent = "✔ Recepción fue avisada, espere un momento";
+    $("btnPedirAyuda").textContent = "Recepción fue avisada, espere un momento";
     $("btnPedirAyuda").disabled = true;
   } catch (e) { ayudaPedida = false; $("btnPedirAyuda").textContent = "No se pudo avisar: acérquese a recepción"; }
 }
@@ -215,7 +239,10 @@ $("f").addEventListener("submit", async ev => {
 
   let ok = !!modalidad();
   if (!ok) $("m-modalidad").textContent = "Elija Presencial o Virtual";
-  ["nombres", "apellidos", "dni", "fnac", "deporte", "sede", "apoderado", "celular", "correo"].forEach(id => { ok = validar(id, false) && ok; });
+  CAMPOS.forEach(id => { ok = validar(id, false) && ok; });
+  const malos = document.querySelectorAll("#f .campo.error").length + (modalidad() ? 0 : 1);
+  $("resumen").style.display = ok ? "none" : "block";
+  $("resumen").textContent = malos === 1 ? "Debe corregir 1 campo marcado en rojo" : "Debe corregir " + malos + " campos marcados en rojo";
   if (!ok) {
     sumarError();
     $("m-envio").textContent = "Corrija los campos marcados en rojo";

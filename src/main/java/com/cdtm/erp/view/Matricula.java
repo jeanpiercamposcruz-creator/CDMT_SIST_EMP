@@ -1164,8 +1164,22 @@ public class Matricula extends JFrame {
                     : "fecha_nacimiento".equals(c) ? txtFechaNac : "deporte".equals(c) ? cmbDeporte
                     : "sede".equals(c) ? cmbSedePrincipal : "apoderado".equals(c) ? txtApodNombre
                     : "celular".equals(c) ? txtCelular : "correo".equals(c) ? txtCorreo : txtSeguro;
+            Color original = comp.getBackground();
             comp.setBackground(faltante);
             comp.setToolTipText("Dato no enviado por el padre: completar en recepción");
+            Runnable limpiar = () -> {
+                comp.setBackground(original);
+                comp.setToolTipText(null);
+            };
+            if (comp instanceof javax.swing.text.JTextComponent) {
+                ((javax.swing.text.JTextComponent) comp).getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                    @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { limpiar.run(); }
+                    @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { limpiar.run(); }
+                    @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { }
+                });
+            } else if (comp instanceof javax.swing.JComboBox) {
+                ((javax.swing.JComboBox<?>) comp).addActionListener(e -> limpiar.run());
+            }
         }
     }
 
@@ -1253,8 +1267,8 @@ public class Matricula extends JFrame {
             aviso("Ingresa los nombres y apellidos del alumno.");
             return;
         }
-        if (!dni.isEmpty() && !dni.matches("\\d{8}")) {
-            aviso("El DNI del alumno debe tener 8 d\u00edgitos (o quedar vac\u00edo).");
+        if (!com.cdtm.erp.service.PreRegistroService.validarDni(dni).isEmpty()) {
+            aviso(com.cdtm.erp.service.PreRegistroService.MSG_DNI + " (o deje el campo vac\u00edo).");
             return;
         }
         if (!dni.isEmpty()) {
@@ -1266,6 +1280,10 @@ public class Matricula extends JFrame {
         }
         if (fechaNac == null || fechaNac.isAfter(LocalDate.now())) {
             aviso("Ingresa una fecha de nacimiento v\u00e1lida (dd/mm/aaaa).");
+            return;
+        }
+        if (!com.cdtm.erp.service.PreRegistroService.anioPermitido(fechaNac.getYear(), LocalDate.now().getYear())) {
+            aviso(com.cdtm.erp.service.PreRegistroService.msgEdad(LocalDate.now().getYear()) + ".");
             return;
         }
         int edad = Period.between(fechaNac, LocalDate.now()).getYears();

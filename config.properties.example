@@ -32,3 +32,6 @@ db.motor=sqlite
 # Imagen del QR (ruta relativa a la raiz del proyecto; por defecto yape_qr.png) y titular mostrado al cobrar.
 # pos.yape.qr=yape_qr.png
 # pos.yape.titular=Nombre del titular
+
+# Pre-registro publico de padres (QR)
+preregistro.url=https://cdtm-preregistro.vercel.app/
