@@ -1,0 +1,34 @@
+# Configuracion de CDTM_ERP
+# Copia este archivo como config.properties (en la raiz del proyecto) y completa tus datos.
+# config.properties esta en .gitignore: nunca subas credenciales reales.
+# Guardalo en UTF-8. Reinicia la aplicacion despues de editarlo.
+
+# ---------------------------------------------------------------- Base de datos
+# Motor: sqlite (por defecto, archivo local database/cdtm_erp.db) o postgres (Supabase, multi-PC).
+db.motor=sqlite
+# Con db.motor=postgres usa el "Connection pooler" de Supabase (Project Settings > Database):
+# db.url=jdbc:postgresql://HOST-DEL-POOLER:5432/postgres?sslmode=require&stringtype=unspecified&currentSchema=cdtm,public,extensions
+# db.user=USUARIO.PROJECT-REF
+# db.password=CONTRASENA
+
+# ---------------------------------------------------------------- Correo (SMTP)
+# Recuperacion de clave ("Olvidaste tu contrasena"), alertas y mensajes a apoderados.
+# Sin smtp.user y smtp.pass, un Administrador restablece la clave desde "Usuarios".
+# En Gmail, smtp.pass es una "Contrasena de aplicacion" (requiere verificacion en 2 pasos).
+# smtp.host=smtp.gmail.com
+# smtp.port=587
+# smtp.user=tucorreo@gmail.com
+# smtp.pass=xxxx xxxx xxxx xxxx
+# smtp.from=tucorreo@gmail.com
+# Buzon que recibe codigos de recuperacion y alertas de seguridad (opcional; por defecto smtp.user)
+# smtp.recovery.to=buzon@ejemplo.com
+
+# ---------------------------------------------------------------- Consulta DNI / RUC (Decolecta: RENIEC / SUNAT)
+# api.reniec.url=https://URL-DE-LA-API-RENIEC
+# api.sunat.url=https://URL-DE-LA-API-SUNAT
+# api.reniec.token=TU_TOKEN
+
+# ---------------------------------------------------------------- Punto de venta: Yape / Plin
+# Imagen del QR (ruta relativa a la raiz del proyecto; por defecto yape_qr.png) y titular mostrado al cobrar.
+# pos.yape.qr=yape_qr.png
+# pos.yape.titular=Nombre del titular

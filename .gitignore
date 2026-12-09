@@ -1,0 +1,40 @@
+# Compilacion
+target/
+build/
+dist/
+*.class
+fuentes.txt
+
+# NetBeans / IDE
+nbproject/private/
+nb-configuration.xml
+nbactions.xml
+.idea/
+.vscode/
+*.iml
+
+# Configuracion local con credenciales (usar config.properties.example como plantilla)
+config.properties
+
+# QR de cobro real (Yape/Plin) configurado en pos.yape.qr: dato personal, no se publica
+yape_qr.*
+
+# Logs y temporales
+*.log
+hs_err_pid*.log
+*.tmp
+*.bak
+*.swp
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# SQLite: archivos de bloqueo/journal (la base demo database/cdtm_erp.db si se versiona)
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Herramientas locales que no forman parte del proyecto
+graphify-out/
+SQLiteDatabaseBrowserPortable/

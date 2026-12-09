@@ -1,0 +1,91 @@
+package com.cdtm.erp.view;
+
+import com.cdtm.erp.model.Alumno;
+import com.cdtm.erp.service.CarnetQrService;
+import com.cdtm.erp.util.Tema;
+import com.cdtm.erp.view.components.BarraAccionesDocumento;
+import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Window;
+import java.awt.image.BufferedImage;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+
+/**
+ * Cuadro del Carnet QR de un alumno: vista previa de la tarjeta (CR80) y acciones para abrirla o imprimirla en
+ * PDF, guardarla (PDF o PNG) y enviarla por correo al apoderado. Lo abren Matrícula y el Directorio de Alumnos con
+ * el botón píldora {@link #boton()}.
+ */
+public final class CarnetQrDialog extends JDialog {
+
+    private static final int ANCHO_VISTA = 520;
+
+    private final Alumno alumno;
+
+    private CarnetQrDialog(Window padre, Alumno alumno) {
+        super(padre, "Carnet QR \u2014 " + alumno.getId(), ModalityType.APPLICATION_MODAL);
+        this.alumno = alumno;
+        getContentPane().setBackground(Tema.FONDO_LIENZO);
+        setLayout(new BorderLayout(0, 8));
+
+        BufferedImage carnet = CarnetQrService.generarCarnetPng(alumno);
+        int alto = Math.round(ANCHO_VISTA * (float) carnet.getHeight() / carnet.getWidth());
+        JLabel vista = new JLabel(new ImageIcon(com.cdtm.erp.util.Estilo.escalar(carnet, ANCHO_VISTA, alto)),
+                SwingConstants.CENTER);
+        vista.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(18, 20, 4, 20),
+                BorderFactory.createLineBorder(Tema.BORDE_TARJETA)));
+        add(vista, BorderLayout.CENTER);
+
+        JLabel pie = new JLabel(alumno.getNombreCompleto() + "  \u00b7  QR: " + CarnetQrService.contenidoQr(alumno),
+                SwingConstants.CENTER);
+        pie.setForeground(Tema.TEXTO_SUAVE);
+        add(pie, BorderLayout.NORTH);
+        pie.setBorder(BorderFactory.createEmptyBorder(12, 20, 0, 20));
+
+        String nombre = alumno.getNombreCompleto();
+        String texto = "*ACADEMIA \"MADRID TRUJILLO\"*\n\n*Carnet digital de " + nombre + "*\nC\u00f3digo: "
+                + alumno.getId() + "\n\nAdjuntamos el carnet con su c\u00f3digo QR para registrar la asistencia "
+                + "en cada entrenamiento.";
+        JPanel sur = new BarraAccionesDocumento(this, "carnet", "Carnet_" + alumno.getId(),
+                () -> CarnetQrService.generarCarnetPdf(alumno))
+                .conImagen(() -> CarnetQrService.generarCarnetPng(alumno))
+                .conEnvio(alumno.getCorreo(), alumno.getCelular(), texto,
+                        (destino, pdf, nombreAdjunto) -> CarnetQrService.enviarPorCorreo(alumno, destino))
+                .construir(this::dispose);
+        sur.setBorder(BorderFactory.createEmptyBorder(0, 10, 6, 10));
+        add(sur, BorderLayout.SOUTH);
+        pack();
+        setResizable(false);
+        setLocationRelativeTo(padre);
+    }
+
+    /** Abre el cuadro del carnet del alumno; avisa si no hay alumno o le falta el c\u00f3digo. */
+    public static void abrir(Window padre, Alumno alumno) {
+        if (alumno == null || alumno.getId() == null || alumno.getId().trim().isEmpty()) {
+            com.cdtm.erp.ui.ModernDialog.message(padre, "Selecciona un alumno con matr\u00edcula guardada.", "Carnet QR",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        new CarnetQrDialog(padre, alumno).setVisible(true);
+    }
+
+    /** Bot\u00f3n compacto estilo p\u00edldora "Carnet QR" para las barras de acciones. */
+    public static JButton boton() {
+        JButton b = Tema.botonContorno("Generar carnet", Tema.VERDE);
+        b.putClientProperty("cdtm.pildora", Boolean.TRUE);
+        b.setName("btnCarnetQr");
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setToolTipText("Carnet digital con c\u00f3digo QR: abrir, imprimir o enviar al apoderado");
+        b.setMargin(new java.awt.Insets(2, 14, 2, 14));
+        b.setPreferredSize(new Dimension(b.getPreferredSize().width + 6, 30));
+        return b;
+    }
+}
