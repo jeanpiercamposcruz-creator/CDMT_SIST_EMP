@@ -12,10 +12,7 @@ import com.cdtm.erp.util.Estilo;
 import com.cdtm.erp.view.ComponentesLogin.BotonOjo;
 import com.cdtm.erp.view.ComponentesLogin.BotonProgreso;
 import com.cdtm.erp.view.ComponentesLogin.CampoRedondeado;
-import com.cdtm.erp.view.ComponentesLogin.Crossfade;
 import com.cdtm.erp.view.ComponentesLogin.Enlace;
-import com.cdtm.erp.view.ComponentesLogin.Fondo;
-import com.cdtm.erp.view.ComponentesLogin.Tarjeta;
 import jakarta.mail.AuthenticationFailedException;
 import jakarta.mail.MessagingException;
 import java.awt.Color;
@@ -27,14 +24,11 @@ import java.awt.Insets;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.awt.image.BufferedImage;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
-import javax.swing.BorderFactory;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -43,7 +37,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
-import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
@@ -54,6 +47,12 @@ import javax.swing.WindowConstants;
  * La tarjeta central tiene tres vistas que se alternan con un crossfade sin salir de ella: inicio de sesión,
  * recuperación (paso 1: correo) y recuperación (paso 2: código y nueva contraseña). Las piezas visuales
  * viven en {@link ComponentesLogin}; aquí queda la lógica de autenticación, bloqueo y recuperación.
+ *
+ * <p>Formulario de NetBeans (JFrame Form): el fondo, la tarjeta y la vista de inicio de sesión se diseñan en
+ * {@code Login.form} y se ven en la pestaña <b>Design</b>; {@code initComponents()} es el código generado a
+ * partir de ese diseño y no se edita a mano. Las dos vistas de recuperación se siguen armando por código
+ * ({@link #construirVistaCorreo()} y {@link #construirVistaCodigo()}) porque van superpuestas a la primera
+ * dentro del {@link ComponentesLogin.Crossfade} y el diseñador solo puede mostrar una.
  */
 public class Login extends JFrame {
 
@@ -64,19 +63,6 @@ public class Login extends JFrame {
 
     private static final String MENSAJE_SIN_CORREO = "El envío de correo no está configurado en esta PC.\n"
             + "Pide a un Administrador que restablezca tu contraseña desde \"Usuarios\".";
-
-    private final Fondo fondo = new Fondo();
-    private final Tarjeta tarjeta = new Tarjeta();
-    private final Crossfade vistas = new Crossfade();
-
-    // Vista: inicio de sesión
-    private final JTextField txtUsuario = new JTextField();
-    private final JPasswordField txtClave = new JPasswordField();
-    private final BotonProgreso btnIngresar = new BotonProgreso("Iniciar sesión");
-    private final Enlace btnOlvide = new Enlace("¿Olvidaste tu contraseña?");
-    private final JLabel lblMensaje = ComponentesLogin.zonaMensaje(36);
-    private final BotonOjo ojoClave = new BotonOjo(txtClave);
-    private JPanel vistaLogin;
 
     // Vista: recuperación, paso 1 (correo)
     private final JTextField txtCorreo = new JTextField();
@@ -106,29 +92,27 @@ public class Login extends JFrame {
     private String correoRecuperacion = "";
 
     public Login() {
-        setTitle("Iniciar sesión · ERP Consorcio Deportivo Madrid Trujillo");
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        initComponents();
+        // El diseño coloca cada campo dentro de su contenedor redondeado; aquí se enlazan uno con otro.
+        campoUsuario.enlazar(txtUsuario);
+        campoClave.enlazar(txtClave);
+        ojoClave.enlazar(txtClave);
+        lblMensaje.setFont(Estilo.normal(12.5f));
         setIconImage(Estilo.iconoApp());
 
-        vistaLogin = construirVistaLogin();
+        // Las otras dos vistas van superpuestas a la del diseño, dentro del mismo crossfade.
+        vistas.establecerActual(vistaLogin);
         vistaCorreo = construirVistaCorreo();
         vistaCodigo = construirVistaCodigo();
-        vistas.agregarVista(vistaLogin, true);
         vistas.agregarVista(vistaCorreo, false);
         vistas.agregarVista(vistaCodigo, false);
-
-        tarjeta.setBorder(BorderFactory.createEmptyBorder(Tarjeta.SOMBRA + 36, Tarjeta.SOMBRA + 40,
-                Tarjeta.SOMBRA + 36, Tarjeta.SOMBRA + 40));
-        tarjeta.add(vistas);
-        fondo.add(tarjeta, new GridBagConstraints());
-        fondo.setPreferredSize(new Dimension(1000, 680));
-        setContentPane(fondo);
 
         conectarEventos();
         getRootPane().setDefaultButton(btnIngresar);
         getRootPane().registerKeyboardAction(e -> volverAlInicio(),
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 
+        // Las vistas de recuperación son más altas que la de inicio: se vuelve a medir con las tres dentro.
         pack();
         Dimension t = tarjeta.getPreferredSize();
         setMinimumSize(new Dimension(Math.max(560, t.width + 40), t.height + 80));
@@ -147,6 +131,172 @@ public class Login extends JFrame {
     }
 
     // ------------------------------------------------------------------ construcción de vistas
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+        java.awt.GridBagConstraints gridBagConstraints;
+
+        fondo = new com.cdtm.erp.view.ComponentesLogin.Fondo();
+        tarjeta = new com.cdtm.erp.view.ComponentesLogin.Tarjeta();
+        vistas = new com.cdtm.erp.view.ComponentesLogin.Crossfade();
+        vistaLogin = new javax.swing.JPanel();
+        lblLogo = new javax.swing.JLabel();
+        acento = new com.cdtm.erp.view.ComponentesLogin.AcentoDorado();
+        lblBienvenido = new javax.swing.JLabel();
+        lblSubtitulo = new javax.swing.JLabel();
+        lblEtUsuario = new javax.swing.JLabel();
+        campoUsuario = new com.cdtm.erp.view.ComponentesLogin.CampoRedondeado();
+        txtUsuario = new javax.swing.JTextField();
+        lblEtClave = new javax.swing.JLabel();
+        campoClave = new com.cdtm.erp.view.ComponentesLogin.CampoRedondeado();
+        txtClave = new javax.swing.JPasswordField();
+        ojoClave = new com.cdtm.erp.view.ComponentesLogin.BotonOjo();
+        btnOlvide = new com.cdtm.erp.view.ComponentesLogin.Enlace();
+        btnIngresar = new com.cdtm.erp.view.ComponentesLogin.BotonProgreso();
+        lblMensaje = new javax.swing.JLabel();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
+        setTitle("Iniciar sesión · ERP Consorcio Deportivo Madrid Trujillo");
+
+        fondo.setPreferredSize(new java.awt.Dimension(1000, 680));
+        fondo.setLayout(new java.awt.GridBagLayout());
+
+        tarjeta.setBorder(javax.swing.BorderFactory.createEmptyBorder(72, 76, 72, 76));
+        tarjeta.setLayout(new java.awt.BorderLayout());
+
+        vistas.setLayout(new java.awt.BorderLayout());
+
+        vistaLogin.setOpaque(false);
+        vistaLogin.setLayout(new java.awt.GridBagLayout());
+
+        lblLogo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_login_88.png"))); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.weightx = 1.0;
+        vistaLogin.add(lblLogo, gridBagConstraints);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(12, 0, 0, 0);
+        vistaLogin.add(acento, gridBagConstraints);
+
+        lblBienvenido.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
+        lblBienvenido.setForeground(new java.awt.Color(15, 61, 32));
+        lblBienvenido.setText("Bienvenido");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(14, 0, 0, 0);
+        vistaLogin.add(lblBienvenido, gridBagConstraints);
+
+        lblSubtitulo.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        lblSubtitulo.setForeground(new java.awt.Color(98, 112, 95));
+        lblSubtitulo.setText("Ingresa tus credenciales para continuar");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(2, 0, 0, 0);
+        vistaLogin.add(lblSubtitulo, gridBagConstraints);
+
+        lblEtUsuario.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblEtUsuario.setForeground(new java.awt.Color(63, 80, 70));
+        lblEtUsuario.setText("Usuario");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 4;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(20, 0, 0, 0);
+        vistaLogin.add(lblEtUsuario, gridBagConstraints);
+
+        campoUsuario.setLayout(new java.awt.BorderLayout(8, 0));
+
+        txtUsuario.setName("txtUsuario"); // NOI18N
+        campoUsuario.add(txtUsuario, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 5;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 0, 0);
+        vistaLogin.add(campoUsuario, gridBagConstraints);
+
+        lblEtClave.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
+        lblEtClave.setForeground(new java.awt.Color(63, 80, 70));
+        lblEtClave.setText("Contraseña");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 6;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(14, 0, 0, 0);
+        vistaLogin.add(lblEtClave, gridBagConstraints);
+
+        campoClave.setLayout(new java.awt.BorderLayout(8, 0));
+
+        txtClave.setName("txtClave"); // NOI18N
+        campoClave.add(txtClave, java.awt.BorderLayout.CENTER);
+        campoClave.add(ojoClave, java.awt.BorderLayout.EAST);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 7;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 0, 0);
+        vistaLogin.add(campoClave, gridBagConstraints);
+
+        btnOlvide.setText("¿Olvidaste tu contraseña?");
+        btnOlvide.setName("btnOlvide"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 8;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.EAST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(8, 0, 0, 0);
+        vistaLogin.add(btnOlvide, gridBagConstraints);
+
+        btnIngresar.setText("Iniciar sesión");
+        btnIngresar.setName("btnIngresar"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 9;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(16, 0, 0, 0);
+        vistaLogin.add(btnIngresar, gridBagConstraints);
+
+        lblMensaje.setForeground(new java.awt.Color(192, 38, 45));
+        lblMensaje.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblMensaje.setText(" ");
+        lblMensaje.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+        lblMensaje.setPreferredSize(new java.awt.Dimension(360, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 10;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(8, 0, 0, 0);
+        vistaLogin.add(lblMensaje, gridBagConstraints);
+
+        vistas.add(vistaLogin, java.awt.BorderLayout.CENTER);
+
+        tarjeta.add(vistas, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        fondo.add(tarjeta, gridBagConstraints);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
 
     private static JPanel nuevaVista() {
         JPanel p = new JPanel(new GridBagLayout());
@@ -190,44 +340,6 @@ public class Login extends JFrame {
         void derecha(Component c, int arriba) {
             agregar(c, arriba, GridBagConstraints.EAST, GridBagConstraints.NONE);
         }
-    }
-
-    private JPanel construirVistaLogin() {
-        JPanel p = nuevaVista();
-        Filas f = new Filas(p);
-
-        JLabel logo = new JLabel();
-        BufferedImage img = Estilo.cargar("/recursos/logo_login.png");
-        if (img != null) {
-            int alto = 88;
-            int ancho = Math.round(img.getWidth() * (float) alto / img.getHeight());
-            logo.setIcon(new ImageIcon(Estilo.escalar(img, ancho, alto)));
-        } else {
-            logo.setText("CDMT");
-        }
-        logo.setHorizontalAlignment(SwingConstants.CENTER);
-
-        JLabel titulo = ComponentesLogin.etiqueta("Bienvenido", Estilo.negrita(22), ComponentesLogin.PROFUNDO);
-        JLabel subtitulo = ComponentesLogin.etiqueta("Ingresa tus credenciales para continuar",
-                Estilo.normal(13), MUTED);
-
-        txtUsuario.setName("txtUsuario");
-        txtClave.setName("txtClave");
-        btnIngresar.setName("btnIngresar");
-        btnOlvide.setName("btnOlvide");
-
-        f.centrado(logo, 0);
-        f.centrado(ComponentesLogin.acentoDorado(), 12);
-        f.centrado(titulo, 14);
-        f.centrado(subtitulo, 2);
-        f.ancho(ComponentesLogin.etiquetaCampo("Usuario"), 20);
-        f.ancho(new CampoRedondeado(txtUsuario, null), 4);
-        f.ancho(ComponentesLogin.etiquetaCampo("Contraseña"), 14);
-        f.ancho(new CampoRedondeado(txtClave, ojoClave), 4);
-        f.derecha(btnOlvide, 8);
-        f.ancho(btnIngresar, 16);
-        f.ancho(lblMensaje, 8);
-        return p;
     }
 
     private JPanel construirVistaCorreo() {
@@ -674,4 +786,25 @@ public class Login extends JFrame {
         DatosCompartidos.seed();
         java.awt.EventQueue.invokeLater(() -> new Login().setVisible(true));
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private com.cdtm.erp.view.ComponentesLogin.AcentoDorado acento;
+    private com.cdtm.erp.view.ComponentesLogin.BotonProgreso btnIngresar;
+    private com.cdtm.erp.view.ComponentesLogin.Enlace btnOlvide;
+    private com.cdtm.erp.view.ComponentesLogin.CampoRedondeado campoClave;
+    private com.cdtm.erp.view.ComponentesLogin.CampoRedondeado campoUsuario;
+    private com.cdtm.erp.view.ComponentesLogin.Fondo fondo;
+    private javax.swing.JLabel lblBienvenido;
+    private javax.swing.JLabel lblEtClave;
+    private javax.swing.JLabel lblEtUsuario;
+    private javax.swing.JLabel lblLogo;
+    private javax.swing.JLabel lblMensaje;
+    private javax.swing.JLabel lblSubtitulo;
+    private com.cdtm.erp.view.ComponentesLogin.BotonOjo ojoClave;
+    private com.cdtm.erp.view.ComponentesLogin.Tarjeta tarjeta;
+    private javax.swing.JPasswordField txtClave;
+    private javax.swing.JTextField txtUsuario;
+    private javax.swing.JPanel vistaLogin;
+    private com.cdtm.erp.view.ComponentesLogin.Crossfade vistas;
+    // End of variables declaration//GEN-END:variables
 }

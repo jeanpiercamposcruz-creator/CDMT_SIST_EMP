@@ -42,7 +42,12 @@ import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
-/** Visor de la bitácora de auditoría de todas las PC, con filtros y exportación a CSV y PDF (solo admin). */
+/**
+ * Visor de la bitácora de auditoría de todas las PC, con filtros y exportación a CSV y PDF (solo admin).
+ *
+ * <p>Formulario de NetBeans (JDialog Form): el diseño vive en {@code AuditoriaDialog.form} y se ve en la pestaña
+ * <b>Design</b>; {@code initComponents()} es el código generado a partir de él y no se edita a mano.
+ */
 public class AuditoriaDialog extends JDialog {
 
     private static final String[] COLUMNAS = {"Fecha y hora", "Usuario", "Rol", "PC", "Sede", "Módulo", "Acción",
@@ -55,82 +60,198 @@ public class AuditoriaDialog extends JDialog {
             .ofPattern("dd/MM/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT);
 
     private final ModeloSoloLectura modelo = new ModeloSoloLectura(COLUMNAS);
-    private final JTable tabla = new JTable(modelo);
-    private final JTextField txtDesde = new JTextField(Formato.fecha(LocalDate.now().minusDays(7)), 9);
-    private final JTextField txtHasta = new JTextField(Formato.fecha(LocalDate.now()), 9);
-    private final JComboBox<String> cmbSede;
-    private final JComboBox<String> cmbModulo = Combos.textos(MODULOS);
-    private final JTextField txtUsuario = new JTextField(14);
     private final List<Evento> visibles = new ArrayList<>();
 
     public AuditoriaDialog(Window padre) {
         super(padre, "Bitácora de auditoría", ModalityType.APPLICATION_MODAL);
+        initComponents();
+        // Detalles que el diseñador no puede representar: estilos propios, sedes del día y anchos de columna.
         List<String> sedes = new ArrayList<>();
         sedes.add("Todas");
         for (Sede s : DatosCompartidos.SEDES) {
             sedes.add(s.getId());
         }
-        cmbSede = Combos.textos(sedes.toArray(new String[0]));
-        construir();
+        cmbSede.setModel(new javax.swing.DefaultComboBoxModel<>(sedes.toArray(new String[0])));
+        cmbModulo.setModel(new javax.swing.DefaultComboBoxModel<>(MODULOS));
+        Estilo.combo(cmbSede);
+        Estilo.combo(cmbModulo);
+        for (JButton b : new JButton[]{btnBuscar, btnCsv, btnPdf, btnCerrar}) {
+            Estilo.boton(b);
+        }
+        txtDesde.setText(Formato.fecha(LocalDate.now().minusDays(7)));
+        txtHasta.setText(Formato.fecha(LocalDate.now()));
+        getContentPane().setBackground(Estilo.FONDO);
+        tabla.setModel(modelo);
+        Estilo.tabla(tabla);
+        Estilo.anchos(tabla, 135, 190, 80, 120, 70, 90, 170, 320);
+        sp.getViewport().setBackground(Color.WHITE);
         setSize(1180, 600);
         setLocationRelativeTo(padre);
         buscar();
     }
 
-    private void construir() {
-        getContentPane().setBackground(Estilo.FONDO);
-        JPanel norte = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
-        norte.setBackground(Color.WHITE);
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        norte = new javax.swing.JPanel();
+        lblDesde = new javax.swing.JLabel();
+        txtDesde = new javax.swing.JTextField();
+        lblHasta = new javax.swing.JLabel();
+        txtHasta = new javax.swing.JTextField();
+        lblSede = new javax.swing.JLabel();
+        cmbSede = new javax.swing.JComboBox<>();
+        lblModulo = new javax.swing.JLabel();
+        cmbModulo = new javax.swing.JComboBox<>();
+        lblUsuario = new javax.swing.JLabel();
+        txtUsuario = new javax.swing.JTextField();
+        btnBuscar = new javax.swing.JButton();
+        sp = new javax.swing.JScrollPane();
+        tabla = new javax.swing.JTable();
+        sur = new javax.swing.JPanel();
+        btnCsv = new javax.swing.JButton();
+        btnPdf = new javax.swing.JButton();
+        btnCerrar = new javax.swing.JButton();
+
+        setTitle("Bitácora de auditoría");
+
+        norte.setBackground(new java.awt.Color(255, 255, 255));
+        norte.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 10));
+
+        lblDesde.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblDesde.setForeground(new java.awt.Color(98, 112, 95));
+        lblDesde.setText("Desde");
+        norte.add(lblDesde);
+
+        txtDesde.setColumns(9);
         txtDesde.setToolTipText("DD/MM/AAAA");
-        txtHasta.setToolTipText("DD/MM/AAAA");
-        norte.add(Estilo.etiqueta("Desde"));
         norte.add(txtDesde);
-        norte.add(Estilo.etiqueta("Hasta"));
+
+        lblHasta.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblHasta.setForeground(new java.awt.Color(98, 112, 95));
+        lblHasta.setText("Hasta");
+        norte.add(lblHasta);
+
+        txtHasta.setColumns(9);
+        txtHasta.setToolTipText("DD/MM/AAAA");
         norte.add(txtHasta);
-        norte.add(Estilo.etiqueta("Sede"));
+
+        lblSede.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblSede.setForeground(new java.awt.Color(98, 112, 95));
+        lblSede.setText("Sede");
+        norte.add(lblSede);
+
+        cmbSede.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todas" }));
         norte.add(cmbSede);
-        norte.add(Estilo.etiqueta("Módulo"));
+
+        lblModulo.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblModulo.setForeground(new java.awt.Color(98, 112, 95));
+        lblModulo.setText("Módulo");
+        norte.add(lblModulo);
+
+        cmbModulo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Sesión", "Caja", "Ventas", "Matrícula", "Alumnos", "Personal", "Asistencia" }));
         norte.add(cmbModulo);
-        norte.add(Estilo.etiqueta("Usuario"));
+
+        lblUsuario.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblUsuario.setForeground(new java.awt.Color(98, 112, 95));
+        lblUsuario.setText("Usuario");
+        norte.add(lblUsuario);
+
+        txtUsuario.setColumns(14);
+        txtUsuario.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtUsuarioActionPerformed(evt);
+            }
+        });
         norte.add(txtUsuario);
-        JButton btnBuscar = boton("Buscar", true);
-        btnBuscar.addActionListener(e -> buscar());
-        txtUsuario.addActionListener(e -> buscar());
+
+        btnBuscar.setBackground(new java.awt.Color(20, 99, 63));
+        btnBuscar.setForeground(new java.awt.Color(255, 255, 255));
+        btnBuscar.setText("Buscar");
+        btnBuscar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBuscarActionPerformed(evt);
+            }
+        });
         norte.add(btnBuscar);
-        add(norte, BorderLayout.NORTH);
 
-        tabla.setName("tblAuditoria");
-        Estilo.tabla(tabla);
-        Estilo.anchos(tabla, 135, 190, 80, 120, 70, 90, 170, 320);
-        JScrollPane sp = new JScrollPane(tabla);
-        sp.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        sp.getViewport().setBackground(Color.WHITE);
-        add(sp, BorderLayout.CENTER);
+        getContentPane().add(norte, java.awt.BorderLayout.NORTH);
 
-        JButton btnCsv = boton("Exportar CSV", false);
-        JButton btnPdf = boton("Exportar PDF", false);
-        JButton btnCerrar = boton("Cerrar", false);
-        btnCsv.addActionListener(e -> Exportador.guardarCsv(tabla, this, "auditoria"));
-        btnPdf.addActionListener(e -> exportarPdf());
-        btnCerrar.addActionListener(e -> dispose());
-        JPanel sur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        sur.setBackground(Color.WHITE);
+        sp.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
+        tabla.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Fecha y hora", "Usuario", "Rol", "PC", "Sede", "Módulo", "Acción", "Detalle"
+            }
+        ));
+        tabla.setName("tblAuditoria"); // NOI18N
+        sp.setViewportView(tabla);
+
+        getContentPane().add(sp, java.awt.BorderLayout.CENTER);
+
+        sur.setBackground(new java.awt.Color(255, 255, 255));
+        sur.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 10));
+
+        btnCsv.setForeground(new java.awt.Color(23, 35, 28));
+        btnCsv.setText("Exportar CSV");
+        btnCsv.setOpaque(false);
+        btnCsv.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCsvActionPerformed(evt);
+            }
+        });
         sur.add(btnCsv);
-        sur.add(btnPdf);
-        sur.add(btnCerrar);
-        add(sur, BorderLayout.SOUTH);
-    }
 
-    private static JButton boton(String texto, boolean relleno) {
-        JButton b = new JButton(texto);
-        b.setOpaque(relleno);
-        if (relleno) {
-            b.setBackground(Estilo.VERDE);
-        }
-        b.setForeground(relleno ? Color.WHITE : Estilo.TEXTO);
-        Estilo.boton(b);
-        return b;
-    }
+        btnPdf.setForeground(new java.awt.Color(23, 35, 28));
+        btnPdf.setText("Exportar PDF");
+        btnPdf.setOpaque(false);
+        btnPdf.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPdfActionPerformed(evt);
+            }
+        });
+        sur.add(btnPdf);
+
+        btnCerrar.setForeground(new java.awt.Color(23, 35, 28));
+        btnCerrar.setText("Cerrar");
+        btnCerrar.setOpaque(false);
+        btnCerrar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCerrarActionPerformed(evt);
+            }
+        });
+        sur.add(btnCerrar);
+
+        getContentPane().add(sur, java.awt.BorderLayout.SOUTH);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarActionPerformed
+        buscar();
+    }//GEN-LAST:event_btnBuscarActionPerformed
+
+    private void txtUsuarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtUsuarioActionPerformed
+        buscar();
+    }//GEN-LAST:event_txtUsuarioActionPerformed
+
+    private void btnCsvActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCsvActionPerformed
+        Exportador.guardarCsv(tabla, this, "auditoria");
+    }//GEN-LAST:event_btnCsvActionPerformed
+
+    private void btnPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPdfActionPerformed
+        exportarPdf();
+    }//GEN-LAST:event_btnPdfActionPerformed
+
+    private void btnCerrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarActionPerformed
+        dispose();
+    }//GEN-LAST:event_btnCerrarActionPerformed
 
     private void buscar() {
         final LocalDate desde;
@@ -239,4 +360,25 @@ public class AuditoriaDialog extends JDialog {
                     JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnBuscar;
+    private javax.swing.JButton btnCerrar;
+    private javax.swing.JButton btnCsv;
+    private javax.swing.JButton btnPdf;
+    private javax.swing.JComboBox<String> cmbModulo;
+    private javax.swing.JComboBox<String> cmbSede;
+    private javax.swing.JLabel lblDesde;
+    private javax.swing.JLabel lblHasta;
+    private javax.swing.JLabel lblModulo;
+    private javax.swing.JLabel lblSede;
+    private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel norte;
+    private javax.swing.JScrollPane sp;
+    private javax.swing.JPanel sur;
+    private javax.swing.JTable tabla;
+    private javax.swing.JTextField txtDesde;
+    private javax.swing.JTextField txtHasta;
+    private javax.swing.JTextField txtUsuario;
+    // End of variables declaration//GEN-END:variables
 }

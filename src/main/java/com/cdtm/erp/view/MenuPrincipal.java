@@ -41,8 +41,11 @@ import javax.swing.Timer;
  * píldora y, abajo, las clases de hoy (a la izquierda) junto a "Requiere atención" y "Actividad reciente" (a la
  * derecha). Todos los módulos siguen accesibles desde el panel lateral de iconos.
  *
- * <p>Los componentes visuales viven en {@link Bento}; los iconos son SVG de {@code /icons}. Esta clase es código
- * escrito a mano (ya no es un formulario de NetBeans), igual que el resto de los módulos.
+ * <p>Los componentes visuales viven en {@link Bento}; los iconos son SVG de {@code /icons}.
+ *
+ * <p>Formulario de NetBeans (JFrame Form): el armazón —lienzo, cabecera y el área desplazable— vive en
+ * {@code MenuPrincipal.form} y se ve en la pestaña <b>Design</b>. Las tarjetas Bento no están en el diseño porque
+ * dependen del rol: {@link #construirBento()} las añade al vuelo según lo que el usuario tenga permitido abrir.
  */
 public class MenuPrincipal extends javax.swing.JFrame {
 
@@ -63,6 +66,8 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     public MenuPrincipal() {
         initComponents();
+        // El indicador de sincronización lo arma Marco con esta ventana; el diseño solo le reserva el hueco.
+        pnlSincronizacion.add(Marco.controlesSincronizacion(this, false));
         construirBento();
         Marco.instalar(this, null, btnSalir, lblLogo, lblUsuario, this::refrescar);
         afinarEstilo();
@@ -142,101 +147,91 @@ public class MenuPrincipal extends javax.swing.JFrame {
 
     // ------------------------------------------------------------------ construcción
 
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
-        fondo = new javax.swing.JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                pintarLienzo((java.awt.Graphics2D) g, getWidth(), getHeight());
-            }
-        };
-        pnlCabecera = new javax.swing.JPanel() {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                pintarCabecera((java.awt.Graphics2D) g, getWidth(), getHeight());
-            }
-        };
+        java.awt.GridBagConstraints gridBagConstraints;
+
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
         lblLogo = new javax.swing.JLabel();
-        btnSalir = new javax.swing.JButton();
+        pnlSincronizacion = new javax.swing.JPanel();
         lblUsuario = new javax.swing.JLabel();
-        pnlSincronizacion = Marco.controlesSincronizacion(this, false);
+        btnSalir = new javax.swing.JButton();
+        scroll = new javax.swing.JScrollPane();
+        contenido = new com.cdtm.erp.util.Bento.Contenido();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("ERP · Consorcio Deportivo Madrid Trujillo");
-        setMinimumSize(new Dimension(1100, 680));
+        setMinimumSize(new java.awt.Dimension(1100, 680));
 
-        fondo.setName("fondo");
-        fondo.setBackground(Tema.FONDO_LIENZO);
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setName("fondo"); // NOI18N
+        fondo.setLayout(new java.awt.BorderLayout());
 
-        // Cabecera marfil (misma superficie que las tarjetas), con el indicador de sincronización junto al usuario.
-        pnlCabecera.setName("pnlCabecera");
-        pnlCabecera.setBackground(Tema.FONDO_TARJETA);
-        pnlCabecera.setPreferredSize(new Dimension(100, 72));
-        javax.swing.GroupLayout cab = new javax.swing.GroupLayout(pnlCabecera);
-        pnlCabecera.setLayout(cab);
-        cab.setHorizontalGroup(
-            cab.createSequentialGroup()
-            .addGap(18, 18, 18)
-            .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(0, 0, Short.MAX_VALUE)
-            .addComponent(pnlSincronizacion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(18, 18, 18)
-            .addComponent(lblUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(14, 14, 14)
-            .addComponent(btnSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 88, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(18, 18, 18)
-        );
-        // Los espacios elásticos arriba y abajo centran la fila dentro de la cabecera de 72 px.
-        cab.setVerticalGroup(
-            cab.createSequentialGroup()
-            .addGap(0, 0, Short.MAX_VALUE)
-            .addGroup(cab.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
-                .addComponent(lblLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 48, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(pnlSincronizacion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(lblUsuario, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addComponent(btnSalir, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(0, 0, Short.MAX_VALUE)
-        );
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setName("pnlCabecera"); // NOI18N
+        pnlCabecera.setPreferredSize(new java.awt.Dimension(100, 72));
+        pnlCabecera.setLayout(new java.awt.GridBagLayout());
 
-        lblLogo.setName("lblLogo");
-        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png")));
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png"))); // NOI18N
+        lblLogo.setName("lblLogo"); // NOI18N
+        lblLogo.setPreferredSize(new java.awt.Dimension(130, 48));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 18, 0, 0);
+        pnlCabecera.add(lblLogo, gridBagConstraints);
 
-        btnSalir.setName("btnSalir");
+        pnlSincronizacion.setName("pnlSincronizacion"); // NOI18N
+        pnlSincronizacion.setOpaque(false);
+        pnlSincronizacion.setLayout(new java.awt.BorderLayout());
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 18);
+        pnlCabecera.add(pnlSincronizacion, gridBagConstraints);
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblUsuario.setText("usuario · ADM");
+        lblUsuario.setName("lblUsuario"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 14);
+        pnlCabecera.add(lblUsuario, gridBagConstraints);
+
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
         btnSalir.setText("Salir");
-        btnSalir.setForeground(Tema.VERDE);
+        btnSalir.setName("btnSalir"); // NOI18N
         btnSalir.setOpaque(false);
+        btnSalir.setPreferredSize(new java.awt.Dimension(88, 36));
         btnSalir.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnSalirActionPerformed(evt);
             }
         });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 18);
+        pnlCabecera.add(btnSalir, gridBagConstraints);
 
-        lblUsuario.setName("lblUsuario");
-        lblUsuario.setText("usuario · ADM");
-        lblUsuario.setForeground(Tema.TEXTO_SUAVE);
-        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
 
-        contenido = new Bento.Contenido();
-        contenido.setName("pnlContenido");
-        scroll = new JScrollPane(contenido, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 
-        fondo.add(pnlCabecera, BorderLayout.NORTH);
-        fondo.add(scroll, BorderLayout.CENTER);
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(fondo, BorderLayout.CENTER);
-    }
+        contenido.setName("pnlContenido"); // NOI18N
+        scroll.setViewportView(contenido);
 
-    /** Lienzo principal: gris-beige cálido plano (#F3F0E8), sin blanco puro que encandile. */
-    private static void pintarLienzo(java.awt.Graphics2D g0, int w, int h) {
-        g0.setColor(Tema.FONDO_LIENZO);
-        g0.fillRect(0, 0, w, h);
-    }
+        fondo.add(scroll, java.awt.BorderLayout.CENTER);
 
-    /** Cabecera de blanco hueso, igual que las tarjetas; el filo dorado lo pone el borde inferior. */
-    private static void pintarCabecera(java.awt.Graphics2D g0, int w, int h) {
-        g0.setColor(Tema.FONDO_TARJETA);
-        g0.fillRect(0, 0, w, h);
-    }
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
 
     /** Arma las tarjetas según los módulos que el rol puede abrir; sin permisos, la tarjeta no se muestra. */
     private void construirBento() {
@@ -708,12 +703,14 @@ public class MenuPrincipal extends javax.swing.JFrame {
         return s.replace(".", "");
     }
 
+    // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnSalir;
-    private javax.swing.JPanel pnlSincronizacion;
+    private com.cdtm.erp.util.Bento.Contenido contenido;
     private javax.swing.JPanel fondo;
     private javax.swing.JLabel lblLogo;
     private javax.swing.JLabel lblUsuario;
     private javax.swing.JPanel pnlCabecera;
-    private Bento.Contenido contenido;
-    private JScrollPane scroll;
+    private javax.swing.JPanel pnlSincronizacion;
+    private javax.swing.JScrollPane scroll;
+    // End of variables declaration//GEN-END:variables
 }

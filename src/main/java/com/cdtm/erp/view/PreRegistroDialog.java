@@ -38,7 +38,12 @@ import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
-/** Bandeja de pre-registros enviados por los padres (QR / enlace web), con prioridad presencial. */
+/**
+ * Bandeja de pre-registros enviados por los padres (QR / enlace web), con prioridad presencial.
+ *
+ * <p>Formulario de NetBeans (JDialog Form): el diseño vive en {@code PreRegistroDialog.form} y se ve en la pestaña
+ * <b>Design</b>; {@code initComponents()} es el código generado a partir de él y no se edita a mano.
+ */
 public class PreRegistroDialog extends JDialog {
 
     private static PreRegistroDialog abierto;
@@ -53,10 +58,6 @@ public class PreRegistroDialog extends JDialog {
             return false;
         }
     };
-    private final JTable tabla = new JTable(modelo);
-    private final JComboBox<String> cmbModalidad = new JComboBox<>(new String[]{"Todas", "Presencial", "Virtual"});
-    private final JTextField txtBuscar = new JTextField(18);
-    private final JLabel lblEstado = new JLabel(" ");
     private final Timer refresco = new Timer(5_000, e -> recargar());
     private List<PreRegistro> todos = new ArrayList<>();
     private List<PreRegistro> visibles = new ArrayList<>();
@@ -73,50 +74,18 @@ public class PreRegistroDialog extends JDialog {
 
     private PreRegistroDialog(Window dueno) {
         super(dueno, "Pre-registro de alumnos (QR y enlace web)", ModalityType.MODELESS);
-        JButton btnQr = Tema.botonRelleno("QR y enlace para padres", Estilo.VERDE);
-        JButton btnAceptar = Tema.botonRelleno("Aceptar y pasar a Matrícula", Estilo.VERDE);
-        JButton btnLimpiar = Tema.botonContorno("Limpiar presenciales del día", new Color(0xB4452F));
-        btnQr.addActionListener(e -> mostrarQr());
-        btnAceptar.addActionListener(e -> aceptar());
-        btnLimpiar.addActionListener(e -> limpiarPresenciales());
-        cmbModalidad.addActionListener(e -> filtrar());
-        txtBuscar.setToolTipText("Buscar por nombre, DNI o apoderado");
+        initComponents();
+        // Detalles que el diseñador no puede representar: modelo de filas, columnas y escucha de escritura.
+        tabla.setModel(modelo);
+        tabla.getColumnModel().getColumn(0).setPreferredWidth(140);
+        tabla.getColumnModel().getColumn(0).setCellRenderer(new Insignia());
+        tabla.getColumnModel().getColumn(3).setPreferredWidth(200);
         txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { filtrar(); }
             public void removeUpdate(DocumentEvent e) { filtrar(); }
             public void changedUpdate(DocumentEvent e) { filtrar(); }
         });
 
-        JPanel arriba = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        arriba.add(btnQr);
-        arriba.add(new JLabel("Modalidad:"));
-        arriba.add(cmbModalidad);
-        arriba.add(new JLabel("Buscar:"));
-        arriba.add(txtBuscar);
-        arriba.add(btnLimpiar);
-
-        tabla.setRowHeight(30);
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        tabla.getColumnModel().getColumn(0).setPreferredWidth(140);
-        tabla.getColumnModel().getColumn(0).setCellRenderer(new Insignia());
-        tabla.getColumnModel().getColumn(3).setPreferredWidth(200);
-        tabla.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    aceptar();
-                }
-            }
-        });
-
-        JPanel abajo = new JPanel(new BorderLayout());
-        abajo.setBorder(BorderFactory.createEmptyBorder(8, 10, 10, 10));
-        abajo.add(lblEstado, BorderLayout.CENTER);
-        abajo.add(btnAceptar, BorderLayout.EAST);
-
-        getContentPane().add(arriba, BorderLayout.NORTH);
-        getContentPane().add(new JScrollPane(tabla), BorderLayout.CENTER);
-        getContentPane().add(abajo, BorderLayout.SOUTH);
         setSize(1150, 600);
         setLocationRelativeTo(dueno);
         addWindowListener(new java.awt.event.WindowAdapter() {
@@ -125,7 +94,6 @@ public class PreRegistroDialog extends JDialog {
                 refresco.stop();
             }
         });
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         new SwingWorker<Void, Void>() {   // limpieza automática de presenciales de días anteriores
             @Override
@@ -141,6 +109,134 @@ public class PreRegistroDialog extends JDialog {
         }.execute();
         refresco.start();
     }
+
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        arriba = new javax.swing.JPanel();
+        btnQr = new javax.swing.JButton();
+        lblModalidad = new javax.swing.JLabel();
+        cmbModalidad = new javax.swing.JComboBox<>();
+        lblBuscar = new javax.swing.JLabel();
+        txtBuscar = new javax.swing.JTextField();
+        btnLimpiar = new javax.swing.JButton();
+        scrTabla = new javax.swing.JScrollPane();
+        tabla = new javax.swing.JTable();
+        abajo = new javax.swing.JPanel();
+        lblEstado = new javax.swing.JLabel();
+        btnAceptar = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        setTitle("Pre-registro de alumnos (QR y enlace web)");
+
+        arriba.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 8));
+
+        btnQr.setBackground(new java.awt.Color(20, 99, 63));
+        btnQr.setForeground(new java.awt.Color(255, 255, 255));
+        btnQr.setText("QR y enlace para padres");
+        btnQr.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnQrActionPerformed(evt);
+            }
+        });
+        arriba.add(btnQr);
+
+        lblModalidad.setText("Modalidad:");
+        arriba.add(lblModalidad);
+
+        cmbModalidad.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todas", "Presencial", "Virtual" }));
+        cmbModalidad.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbModalidadActionPerformed(evt);
+            }
+        });
+        arriba.add(cmbModalidad);
+
+        lblBuscar.setText("Buscar:");
+        arriba.add(lblBuscar);
+
+        txtBuscar.setColumns(18);
+        txtBuscar.setToolTipText("Buscar por nombre, DNI o apoderado");
+        arriba.add(txtBuscar);
+
+        btnLimpiar.setBackground(new java.awt.Color(250, 249, 245));
+        btnLimpiar.setForeground(new java.awt.Color(180, 69, 47));
+        btnLimpiar.setText("Limpiar presenciales del día");
+        btnLimpiar.setOpaque(false);
+        btnLimpiar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLimpiarActionPerformed(evt);
+            }
+        });
+        arriba.add(btnLimpiar);
+
+        getContentPane().add(arriba, java.awt.BorderLayout.NORTH);
+
+        tabla.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Prioridad", "Código", "Modalidad", "Alumno", "DNI", "Apoderado", "Celular", "Deporte", "Sede", "Enviado"
+            }
+        ));
+        tabla.setRowHeight(30);
+        tabla.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tabla.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tablaMouseClicked(evt);
+            }
+        });
+        scrTabla.setViewportView(tabla);
+
+        getContentPane().add(scrTabla, java.awt.BorderLayout.CENTER);
+
+        abajo.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 10, 10, 10));
+        abajo.setLayout(new java.awt.BorderLayout());
+
+        lblEstado.setText(" ");
+        abajo.add(lblEstado, java.awt.BorderLayout.CENTER);
+
+        btnAceptar.setBackground(new java.awt.Color(20, 99, 63));
+        btnAceptar.setForeground(new java.awt.Color(255, 255, 255));
+        btnAceptar.setText("Aceptar y pasar a Matrícula");
+        btnAceptar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAceptarActionPerformed(evt);
+            }
+        });
+        abajo.add(btnAceptar, java.awt.BorderLayout.EAST);
+
+        getContentPane().add(abajo, java.awt.BorderLayout.SOUTH);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnQrActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnQrActionPerformed
+        mostrarQr();
+    }//GEN-LAST:event_btnQrActionPerformed
+
+    private void cmbModalidadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbModalidadActionPerformed
+        filtrar();
+    }//GEN-LAST:event_cmbModalidadActionPerformed
+
+    private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
+        limpiarPresenciales();
+    }//GEN-LAST:event_btnLimpiarActionPerformed
+
+    private void btnAceptarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAceptarActionPerformed
+        aceptar();
+    }//GEN-LAST:event_btnAceptarActionPerformed
+
+    private void tablaMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tablaMouseClicked
+        if (evt.getClickCount() == 2) {
+            aceptar();
+        }
+    }//GEN-LAST:event_tablaMouseClicked
 
     // ------------------------------------------------------------------ datos
 
@@ -298,4 +394,19 @@ public class PreRegistroDialog extends JDialog {
             return l;
         }
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel abajo;
+    private javax.swing.JPanel arriba;
+    private javax.swing.JButton btnAceptar;
+    private javax.swing.JButton btnLimpiar;
+    private javax.swing.JButton btnQr;
+    private javax.swing.JComboBox<String> cmbModalidad;
+    private javax.swing.JLabel lblBuscar;
+    private javax.swing.JLabel lblEstado;
+    private javax.swing.JLabel lblModalidad;
+    private javax.swing.JScrollPane scrTabla;
+    private javax.swing.JTable tabla;
+    private javax.swing.JTextField txtBuscar;
+    // End of variables declaration//GEN-END:variables
 }

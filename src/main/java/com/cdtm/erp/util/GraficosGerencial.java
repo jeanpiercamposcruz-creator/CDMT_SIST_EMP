@@ -216,9 +216,9 @@ public final class GraficosGerencial {
     }
 
     /** Base de las tarjetas dibujadas: tarjeta marfil sin hijos cuyo contenido se pinta en {@link #dibujar}. */
-    abstract static class Base extends Tema.Tarjeta {
+    public abstract static class Base extends Tema.Tarjeta {
 
-        Base() {
+        protected Base() {
             super(new BorderLayout());
             setBorder(BorderFactory.createEmptyBorder());
         }
@@ -255,7 +255,7 @@ public final class GraficosGerencial {
      */
     public static final class Kpi extends Base {
 
-        private final String etiqueta;
+        private String etiqueta;
         private String icono;
         private Color fondoIcono;
         private Color colorIcono;
@@ -278,6 +278,32 @@ public final class GraficosGerencial {
             setPreferredSize(new Dimension(220, 140));
             setMinimumSize(new Dimension(150, 140));
             getAccessibleContext().setAccessibleName(etiqueta);
+        }
+
+        /** Constructor sin argumentos: el diseñador lo crea así y luego fija etiqueta e icono. */
+        public Kpi() {
+            this("", "caja");
+        }
+
+        public String getEtiqueta() {
+            return etiqueta;
+        }
+
+        /** Rótulo pequeño sobre la cifra. */
+        public void setEtiqueta(String etiqueta) {
+            this.etiqueta = etiqueta;
+            getAccessibleContext().setAccessibleName(etiqueta);
+            repaint();
+        }
+
+        public String getIcono() {
+            return icono;
+        }
+
+        /** Nombre del icono SVG de la cápsula (ver {@link IconoSvg}). */
+        public void setIcono(String icono) {
+            this.icono = icono;
+            repaint();
         }
 
         public void setDatos(String icono, Color fondoIcono, Color colorIcono, String valor, Color colorValor,

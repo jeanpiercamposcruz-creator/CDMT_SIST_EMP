@@ -55,8 +55,10 @@ import javax.swing.table.TableCellRenderer;
  * lateral, tarjetas marfil {@code #FAF9F5} (arc 20, borde {@code #E2DDD2}) y visualización de datos dibujada con
  * {@code Graphics2D} ({@link GraficosGerencial}). Estructura: KPI con sparklines, balance por sede junto al arco de
  * categorías y dos gráficos mensuales, todo dentro de un {@link JScrollPane} vertical para laptops de 1366×768.
- * Los cálculos siguen saliendo de {@link Finanzas} y de {@link DatosCompartidos} (Supabase). Ya no es un formulario de
- * NetBeans.
+ * Los cálculos siguen saliendo de {@link Finanzas} y de {@link DatosCompartidos} (Supabase).
+ *
+ * <p>Formulario de NetBeans (JFrame Form): el diseño vive en {@code DashboardGerencial.form} y se ve en la pestaña
+ * <b>Design</b>; {@code initComponents()} es el código generado a partir de él y no se edita a mano.
  */
 public class DashboardGerencial extends javax.swing.JFrame {
 
@@ -73,6 +75,16 @@ public class DashboardGerencial extends javax.swing.JFrame {
 
     public DashboardGerencial() {
         initComponents();
+        // Detalles que el diseñador no puede representar: iconos SVG generados y fuentes de tamaño fraccionario.
+        lblTitulo.setIcon(Tema.icono("dashboard", 26, Tema.VERDE));
+        lblSubtitulo.putClientProperty("tema.fuente", Estilo.normal(13f));
+        lblEtMes.setFont(Estilo.negrita(12.5f));
+        lblEtMes.putClientProperty("tema.fuente", Estilo.negrita(12.5f));
+        lblFormula.setFont(Estilo.normal(12.5f));
+        lblFormula.putClientProperty("tema.fuente", Estilo.normal(12.5f));
+        lblHBalance.setIcon(Tema.marcaSeccion(Tema.DORADO));
+        lblHBalance.putClientProperty("tema.fuente", Estilo.negrita(15f));
+
         modelo = new ModeloSoloLectura("Sede", "Ingresos", "Alquiler", "Planilla", "Kits/Otros", "Utilidad Neta",
                 "Rendimiento");
         tblBalance.setModel(modelo);
@@ -104,176 +116,324 @@ public class DashboardGerencial extends javax.swing.JFrame {
 
     // ------------------------------------------------------------------ construcción
 
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
-        fondo = Tema.lienzo();
-        fondo.setName("fondo");
+        java.awt.GridBagConstraints gridBagConstraints;
 
-        lblLogo = new JLabel();
-        lblLogo.setName("lblLogo");
-        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png")));
-        lblUsuario = new JLabel("usuario · ADM");
-        lblUsuario.setName("lblUsuario");
-        lblUsuario.setHorizontalAlignment(SwingConstants.RIGHT);
-        btnSalir = Tema.botonContorno("Salir", Tema.VERDE);
-        btnSalir.setName("btnSalir");
-        btnSalir.addActionListener(this::btnSalirActionPerformed);
-        btnMenu = Tema.botonContorno("← Menú", Tema.VERDE);
-        btnMenu.setName("btnMenu");
-        btnMenu.addActionListener(this::btnMenuActionPerformed);
-        pnlCabecera = Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
+        lblLogo = new javax.swing.JLabel();
+        pnlCabeceraDer = new javax.swing.JPanel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        pnlContenido = new javax.swing.JPanel();
+        norte = new javax.swing.JPanel();
+        encabezado = new javax.swing.JPanel();
+        titulos = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        lblSubtitulo = new javax.swing.JLabel();
+        ladoSelector = new javax.swing.JPanel();
+        selector = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblEtMes = new javax.swing.JLabel();
+        cmbMes = new javax.swing.JComboBox<>();
+        filaFormula = new javax.swing.JPanel();
+        lblFormula = new com.cdtm.erp.util.Tema.PildoraLabel();
+        scroll = new javax.swing.JScrollPane();
+        contenedor = new com.cdtm.erp.util.Tema.HojaScroll();
+        hoja = new javax.swing.JPanel();
+        filaKpi = new javax.swing.JPanel();
+        kpiIngresos = new com.cdtm.erp.util.GraficosGerencial.Kpi();
+        kpiAlquileres = new com.cdtm.erp.util.GraficosGerencial.Kpi();
+        kpiPlanilla = new com.cdtm.erp.util.GraficosGerencial.Kpi();
+        kpiUtilidad = new com.cdtm.erp.util.GraficosGerencial.Kpi();
+        fila2 = new javax.swing.JPanel();
+        cardBalance = new com.cdtm.erp.util.Tema.Tarjeta();
+        barraBalance = new javax.swing.JPanel();
+        lblHBalance = new javax.swing.JLabel();
+        lblMesBalance = new com.cdtm.erp.util.Tema.PildoraLabel();
+        scrBalance = new javax.swing.JScrollPane();
+        tblBalance = new javax.swing.JTable();
+        pieBalance = new javax.swing.JPanel();
+        lblNegTotal = new com.cdtm.erp.util.Tema.PildoraLabel();
+        arcoCategorias = new com.cdtm.erp.util.GraficosGerencial.Categorias();
+        fila3 = new javax.swing.JPanel();
+        grafUtilidad = new com.cdtm.erp.util.GraficosGerencial.UtilidadPorMes();
+        grafMatriculas = new com.cdtm.erp.util.GraficosGerencial.MatriculasPorMes();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Dashboard Gerencial");
-        setMinimumSize(new Dimension(1100, 680));
+        setMinimumSize(new java.awt.Dimension(1100, 680));
 
-        // ---- encabezado: título + subtítulo, selector redondeado de mes y píldora con la fórmula
-        lblTitulo = Tema.titulo("Dashboard Gerencial", "dashboard");
-        lblTitulo.setName("lblTitulo");
-        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        lblSubtitulo = new JLabel("Métricas clave y balance financiero del club");
-        lblSubtitulo.setName("lblSubtituloTema");
-        lblSubtitulo.setFont(Estilo.normal(13f));
-        lblSubtitulo.putClientProperty("tema.fuente", Estilo.normal(13f));
-        lblSubtitulo.setForeground(Tema.TEXTO_SUAVE);
-        lblSubtitulo.setBorder(BorderFactory.createEmptyBorder(2, 38, 0, 0));
-        lblSubtitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JPanel titulos = new JPanel();
-        titulos.setOpaque(false);
-        titulos.setLayout(new BoxLayout(titulos, BoxLayout.Y_AXIS));
-        titulos.add(lblTitulo);
-        titulos.add(lblSubtitulo);
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setName("fondo"); // NOI18N
+        fondo.setLayout(new java.awt.BorderLayout());
 
-        lblEtMes = Tema.etiqueta("Mes a analizar:");
-        lblEtMes.setFont(Estilo.negrita(12.5f));
-        lblEtMes.putClientProperty("tema.fuente", Estilo.negrita(12.5f));
-        cmbMes = new javax.swing.JComboBox<>();
-        cmbMes.setName("cmbMes");
-        cmbMes.setPreferredSize(new Dimension(190, 34));
-        cmbMes.addActionListener(this::cmbMesActionPerformed);
-        JPanel selector = new Tema.Tarjeta(new FlowLayout(FlowLayout.LEFT, 10, 0), 50);
-        selector.setName("selectorMes");
-        selector.setBorder(BorderFactory.createEmptyBorder(7, 20, 9, 8));
-        selector.add(lblEtMes);
-        selector.add(cmbMes);
-        JPanel ladoSelector = new JPanel(new GridBagLayout());
-        ladoSelector.setOpaque(false);
-        ladoSelector.add(selector);
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
 
-        JPanel encabezado = new JPanel(new BorderLayout(16, 0));
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png"))); // NOI18N
+        lblLogo.setName("lblLogo"); // NOI18N
+        pnlCabecera.add(lblLogo, java.awt.BorderLayout.WEST);
+
+        pnlCabeceraDer.setOpaque(false);
+        pnlCabeceraDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblUsuario.setText("usuario · ADM");
+        lblUsuario.setName("lblUsuario"); // NOI18N
+        pnlCabeceraDer.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setName("btnMenu"); // NOI18N
+        btnMenu.setOpaque(false);
+        btnMenu.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnMenuActionPerformed(evt);
+            }
+        });
+        pnlCabeceraDer.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setName("btnSalir"); // NOI18N
+        btnSalir.setOpaque(false);
+        btnSalir.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSalirActionPerformed(evt);
+            }
+        });
+        pnlCabeceraDer.add(btnSalir);
+
+        pnlCabecera.add(pnlCabeceraDer, java.awt.BorderLayout.EAST);
+
+        fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
+
+        pnlContenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 0, 22));
+        pnlContenido.setName("pnlContenido"); // NOI18N
+        pnlContenido.setOpaque(false);
+        pnlContenido.setLayout(new java.awt.BorderLayout(0, 12));
+
+        norte.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 0, 0, 0));
+        norte.setOpaque(false);
+        norte.setLayout(new java.awt.BorderLayout());
+
         encabezado.setOpaque(false);
-        encabezado.add(titulos, BorderLayout.CENTER);
-        encabezado.add(ladoSelector, BorderLayout.EAST);
+        encabezado.setLayout(new java.awt.BorderLayout(16, 0));
 
-        lblFormula = new Tema.PildoraLabel("Utilidad neta = Ingresos - Alquileres - Planilla - Costo de kits - Otros egresos",
-                Tema.CREMA, Tema.TEXTO_CREMA);
-        lblFormula.setName("lblFormula");
-        lblFormula.setFont(Estilo.normal(12.5f));
-        lblFormula.putClientProperty("tema.fuente", Estilo.normal(12.5f));
-        JPanel filaFormula = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        titulos.setOpaque(false);
+        titulos.setLayout(new java.awt.BorderLayout());
+
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(31, 42, 34));
+        lblTitulo.setText("Dashboard Gerencial");
+        lblTitulo.setIconTextGap(12);
+        lblTitulo.setName("lblTitulo"); // NOI18N
+        titulos.add(lblTitulo, java.awt.BorderLayout.NORTH);
+
+        lblSubtitulo.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        lblSubtitulo.setForeground(new java.awt.Color(107, 111, 99));
+        lblSubtitulo.setText("Métricas clave y balance financiero del club");
+        lblSubtitulo.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 38, 0, 0));
+        lblSubtitulo.setName("lblSubtituloTema"); // NOI18N
+        titulos.add(lblSubtitulo, java.awt.BorderLayout.CENTER);
+
+        encabezado.add(titulos, java.awt.BorderLayout.CENTER);
+
+        ladoSelector.setOpaque(false);
+        ladoSelector.setLayout(new java.awt.GridBagLayout());
+
+        selector.setArc(50);
+        selector.setBorder(javax.swing.BorderFactory.createEmptyBorder(7, 20, 9, 8));
+        selector.setName("selectorMes"); // NOI18N
+        selector.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        lblEtMes.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtMes.setText("Mes a analizar:");
+        lblEtMes.setName("lblEtTema"); // NOI18N
+        selector.add(lblEtMes);
+
+        cmbMes.setName("cmbMes"); // NOI18N
+        cmbMes.setPreferredSize(new java.awt.Dimension(190, 34));
+        cmbMes.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbMesActionPerformed(evt);
+            }
+        });
+        selector.add(cmbMes);
+
+        ladoSelector.add(selector, new java.awt.GridBagConstraints());
+
+        encabezado.add(ladoSelector, java.awt.BorderLayout.EAST);
+
+        norte.add(encabezado, java.awt.BorderLayout.CENTER);
+
+        filaFormula.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0));
         filaFormula.setOpaque(false);
-        filaFormula.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        filaFormula.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+
+        lblFormula.setForeground(new java.awt.Color(138, 95, 12));
+        lblFormula.setText("Utilidad neta = Ingresos - Alquileres - Planilla - Costo de kits - Otros egresos");
+        lblFormula.setFondo(new java.awt.Color(247, 238, 215));
+        lblFormula.setName("lblFormula"); // NOI18N
         filaFormula.add(lblFormula);
 
-        JPanel norte = new JPanel(new BorderLayout());
-        norte.setOpaque(false);
-        norte.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
-        norte.add(encabezado, BorderLayout.CENTER);
-        norte.add(filaFormula, BorderLayout.SOUTH);
+        norte.add(filaFormula, java.awt.BorderLayout.SOUTH);
 
-        // ---- fila 1: cuatro KPI con sparkline
-        kpiIngresos = new GraficosGerencial.Kpi("Ingresos totales", "ingreso");
-        kpiAlquileres = new GraficosGerencial.Kpi("Alquileres y sedes", "sedes");
-        kpiPlanilla = new GraficosGerencial.Kpi("Planillas y personal", "personal");
-        kpiUtilidad = new GraficosGerencial.Kpi("Utilidad neta total", "caja");
-        JPanel filaKpi = new JPanel(new GridLayout(1, 4, 14, 0));
+        pnlContenido.add(norte, java.awt.BorderLayout.NORTH);
+
+        scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scroll.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setOpaque(false);
+        scroll.setPreferredSize(new java.awt.Dimension(1100, 620));
+
+        contenedor.setLayout(new java.awt.BorderLayout());
+
+        hoja.setOpaque(false);
+        hoja.setLayout(new java.awt.GridBagLayout());
+
         filaKpi.setOpaque(false);
+        filaKpi.setLayout(new java.awt.GridLayout(1, 4, 14, 0));
+
+        kpiIngresos.setEtiqueta("Ingresos totales");
+        kpiIngresos.setIcono("ingreso");
         filaKpi.add(kpiIngresos);
+
+        kpiAlquileres.setEtiqueta("Alquileres y sedes");
+        kpiAlquileres.setIcono("sedes");
         filaKpi.add(kpiAlquileres);
+
+        kpiPlanilla.setEtiqueta("Planillas y personal");
+        kpiPlanilla.setIcono("personal");
         filaKpi.add(kpiPlanilla);
+
+        kpiUtilidad.setEtiqueta("Utilidad neta total");
+        kpiUtilidad.setIcono("caja");
         filaKpi.add(kpiUtilidad);
 
-        // ---- fila 2: balance por sede (~62 %) y arco de categorías (~38 %)
-        tblBalance = new JTable();
-        tblBalance.setName("tblBalance");
-        scrBalance = new JScrollPane(tblBalance, JScrollPane.VERTICAL_SCROLLBAR_NEVER,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        lblMesBalance = new Tema.PildoraLabel("", Tema.ARENA, Tema.TEXTO_SUAVE);
-        lblNegTotal = new Tema.PildoraLabel("Utilidad neta total del mes: S/ 0.00", Tema.MENTA, Tema.VERDE_OSC);
-        lblNegTotal.setName("lblNegTotal");
-        JPanel pieBalance = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        pieBalance.setOpaque(false);
-        pieBalance.add(lblNegTotal);
-        cardBalance = new Tema.Tarjeta(new BorderLayout(0, 8)) {
-            @Override
-            public Dimension getPreferredSize() {
-                return new Dimension(496, super.getPreferredSize().height);
-            }
-        };
-        cardBalance.setName("cardBalance");
-        cardBalance.add(Tema.barraSeccion("Balance de utilidad por sede", lblMesBalance), BorderLayout.NORTH);
-        cardBalance.add(scrBalance, BorderLayout.CENTER);
-        cardBalance.add(pieBalance, BorderLayout.SOUTH);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 14, 0);
+        hoja.add(filaKpi, gridBagConstraints);
 
-        arcoCategorias = new GraficosGerencial.Categorias();
-        arcoCategorias.setPreferredSize(new Dimension(304, 330));
-
-        JPanel fila2 = new JPanel(new GridBagLayout());
         fila2.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.weighty = 1;
-        c.gridy = 0;
-        c.gridx = 0;
-        c.weightx = 0.62;
-        fila2.add(cardBalance, c);
-        c.gridx = 1;
-        c.weightx = 0.38;
-        c.insets = new Insets(0, 14, 0, 0);
-        fila2.add(arcoCategorias, c);
+        fila2.setLayout(new java.awt.GridBagLayout());
 
-        // ---- fila 3: gráficos mensuales
-        grafUtilidad = new GraficosGerencial.UtilidadPorMes();
-        grafMatriculas = new GraficosGerencial.MatriculasPorMes();
-        JPanel fila3 = new JPanel(new GridLayout(1, 2, 14, 0));
+        cardBalance.setAnchoFijo(496);
+        cardBalance.setName("cardBalance"); // NOI18N
+        cardBalance.setLayout(new java.awt.BorderLayout(0, 8));
+
+        barraBalance.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        barraBalance.setOpaque(false);
+        barraBalance.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblHBalance.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHBalance.setForeground(new java.awt.Color(31, 42, 34));
+        lblHBalance.setText("Balance de utilidad por sede");
+        lblHBalance.setIconTextGap(10);
+        lblHBalance.setName("lblNegSeccion"); // NOI18N
+        barraBalance.add(lblHBalance, java.awt.BorderLayout.WEST);
+
+        lblMesBalance.setForeground(new java.awt.Color(107, 111, 99));
+        lblMesBalance.setText("");
+        lblMesBalance.setFondo(new java.awt.Color(232, 228, 218));
+        barraBalance.add(lblMesBalance, java.awt.BorderLayout.EAST);
+
+        cardBalance.add(barraBalance, java.awt.BorderLayout.NORTH);
+
+        scrBalance.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrBalance.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER);
+
+        tblBalance.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Sede", "Ingresos", "Alquiler", "Planilla", "Kits/Otros", "Utilidad Neta", "Rendimiento"
+            }
+        ));
+        tblBalance.setName("tblBalance"); // NOI18N
+        scrBalance.setViewportView(tblBalance);
+
+        cardBalance.add(scrBalance, java.awt.BorderLayout.CENTER);
+
+        pieBalance.setOpaque(false);
+        pieBalance.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+
+        lblNegTotal.setForeground(new java.awt.Color(18, 71, 37));
+        lblNegTotal.setText("Utilidad neta total del mes: S/ 0.00");
+        lblNegTotal.setFondo(new java.awt.Color(227, 239, 231));
+        lblNegTotal.setName("lblNegTotal"); // NOI18N
+        pieBalance.add(lblNegTotal);
+
+        cardBalance.add(pieBalance, java.awt.BorderLayout.SOUTH);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 0.62;
+        gridBagConstraints.weighty = 1.0;
+        fila2.add(cardBalance, gridBagConstraints);
+
+        arcoCategorias.setPreferredSize(new java.awt.Dimension(304, 330));
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 0.38;
+        gridBagConstraints.weighty = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 14, 0, 0);
+        fila2.add(arcoCategorias, gridBagConstraints);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.weighty = 0.55;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 14, 0);
+        hoja.add(fila2, gridBagConstraints);
+
         fila3.setOpaque(false);
+        fila3.setLayout(new java.awt.GridLayout(1, 2, 14, 0));
         fila3.add(grafUtilidad);
         fila3.add(grafMatriculas);
 
-        // ---- hoja: las tres filas reparten la altura sobrante cuando la ventana es alta (Full HD)
-        JPanel hoja = new JPanel(new GridBagLayout());
-        hoja.setOpaque(false);
-        GridBagConstraints h = new GridBagConstraints();
-        h.gridx = 0;
-        h.weightx = 1;
-        h.fill = GridBagConstraints.BOTH;
-        h.gridy = 0;
-        h.weighty = 0;
-        h.insets = new Insets(0, 0, 14, 0);
-        hoja.add(filaKpi, h);
-        h.gridy = 1;
-        h.weighty = 0.55;
-        hoja.add(fila2, h);
-        h.gridy = 2;
-        h.weighty = 0.45;
-        h.insets = new Insets(0, 0, 0, 0);
-        hoja.add(fila3, h);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.weighty = 0.45;
+        hoja.add(fila3, gridBagConstraints);
 
-        // scroll vertical transparente (unitIncrement 16) con 20 px libres al pie
-        scroll = Tema.envolverEnScroll(hoja);
-        scroll.setPreferredSize(new Dimension(1100, 620));
+        contenedor.add(hoja, java.awt.BorderLayout.CENTER);
 
-        pnlContenido = new JPanel(new BorderLayout(0, 12));
-        pnlContenido.setName("pnlContenido");
-        pnlContenido.setOpaque(false);
-        pnlContenido.setBorder(BorderFactory.createEmptyBorder(14, 22, 0, 22));
-        pnlContenido.add(norte, BorderLayout.NORTH);
-        pnlContenido.add(scroll, BorderLayout.CENTER);
+        scroll.setViewportView(contenedor);
 
-        fondo.add(pnlCabecera, BorderLayout.NORTH);
-        fondo.add(pnlContenido, BorderLayout.CENTER);
-        getContentPane().setLayout(new BorderLayout());
-        getContentPane().add(fondo, BorderLayout.CENTER);
-    }
+        pnlContenido.add(scroll, java.awt.BorderLayout.CENTER);
+
+        fondo.add(pnlContenido, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
 
     /** Tabla aireada: filas de 38 px, encabezado claro, separadores finos (#EAE5DA) y barra de rendimiento. */
     private void configurarTabla() {
@@ -676,29 +836,46 @@ public class DashboardGerencial extends javax.swing.JFrame {
     }
 
     // Componentes
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private com.cdtm.erp.util.GraficosGerencial.Categorias arcoCategorias;
+    private javax.swing.JPanel barraBalance;
     private javax.swing.JButton btnMenu;
     private javax.swing.JButton btnSalir;
-    private javax.swing.JComboBox<Opcion> cmbMes;
-    private JPanel fondo;
-    private JLabel lblEtMes;
-    private JLabel lblFormula;
-    private JLabel lblLogo;
-    private JLabel lblMesBalance;
-    private Tema.PildoraLabel lblNegTotal;
-    private JLabel lblSubtitulo;
-    private JLabel lblTitulo;
-    private JLabel lblUsuario;
-    private JPanel pnlCabecera;
-    private JPanel pnlContenido;
-    private JPanel cardBalance;
-    private JScrollPane scroll;
-    private JScrollPane scrBalance;
-    private JTable tblBalance;
-    private GraficosGerencial.Kpi kpiIngresos;
-    private GraficosGerencial.Kpi kpiAlquileres;
-    private GraficosGerencial.Kpi kpiPlanilla;
-    private GraficosGerencial.Kpi kpiUtilidad;
-    private GraficosGerencial.Categorias arcoCategorias;
-    private GraficosGerencial.UtilidadPorMes grafUtilidad;
-    private GraficosGerencial.MatriculasPorMes grafMatriculas;
+    private com.cdtm.erp.util.Tema.Tarjeta cardBalance;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbMes;
+    private com.cdtm.erp.util.Tema.HojaScroll contenedor;
+    private javax.swing.JPanel encabezado;
+    private javax.swing.JPanel fila2;
+    private javax.swing.JPanel fila3;
+    private javax.swing.JPanel filaFormula;
+    private javax.swing.JPanel filaKpi;
+    private javax.swing.JPanel fondo;
+    private com.cdtm.erp.util.GraficosGerencial.MatriculasPorMes grafMatriculas;
+    private com.cdtm.erp.util.GraficosGerencial.UtilidadPorMes grafUtilidad;
+    private javax.swing.JPanel hoja;
+    private com.cdtm.erp.util.GraficosGerencial.Kpi kpiAlquileres;
+    private com.cdtm.erp.util.GraficosGerencial.Kpi kpiIngresos;
+    private com.cdtm.erp.util.GraficosGerencial.Kpi kpiPlanilla;
+    private com.cdtm.erp.util.GraficosGerencial.Kpi kpiUtilidad;
+    private javax.swing.JPanel ladoSelector;
+    private javax.swing.JLabel lblEtMes;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblFormula;
+    private javax.swing.JLabel lblHBalance;
+    private javax.swing.JLabel lblLogo;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblMesBalance;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblNegTotal;
+    private javax.swing.JLabel lblSubtitulo;
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel norte;
+    private javax.swing.JPanel pieBalance;
+    private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCabeceraDer;
+    private javax.swing.JPanel pnlContenido;
+    private javax.swing.JScrollPane scrBalance;
+    private javax.swing.JScrollPane scroll;
+    private com.cdtm.erp.util.Tema.Tarjeta selector;
+    private javax.swing.JTable tblBalance;
+    private javax.swing.JPanel titulos;
+    // End of variables declaration//GEN-END:variables
 }

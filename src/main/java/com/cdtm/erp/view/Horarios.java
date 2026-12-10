@@ -47,47 +47,37 @@ import javax.swing.ListSelectionModel;
 
 /**
  * Gestión de Horarios, Categorías y Deportes (días de entrenamiento, cupo máximo y edición de turnos).
+ *
+ * <p>Formulario de NetBeans (JFrame Form): el diseño vive en {@code Horarios.form} y se ve en la pestaña
+ * <b>Design</b>; {@code initComponents()} es el código generado a partir de él y no se edita a mano. Las cápsulas de
+ * categoría se crean al vuelo en {@link #refrescar()}, porque dependen del año en curso.
  */
 public class Horarios extends JFrame {
 
-    private final JLabel lblLogo = new JLabel();
-    private final JLabel lblUsuario = new JLabel();
-    private final JButton btnMenu = crearBotonContorno("← Menú", Estilo.VERDE);
-    private final JButton btnSalir = crearBotonContorno("Salir", Estilo.VERDE);
-
     private String editHorarioId;
-    private final Tema.PildoraLabel lblCodigo = new Tema.PildoraLabel("Código: " + Correlativos.PENDIENTE,
-            Tema.ARENA, Tema.TEXTO);
-    private final JPanel pnlCategorias = new JPanel(new GridLayout(0, 7, 8, 8));
-    private final Tema.PildoraLabel lblDeportes = new Tema.PildoraLabel("Registrados: ", Tema.ARENA, Tema.TEXTO);
-    private final Tema.PildoraLabel lblTotal = new Tema.PildoraLabel("0 horarios", Tema.ARENA, Tema.TEXTO);
-    private final Campo txtDepNombre = new Campo().longitud(35);
-    private final Campo txtDepCodigo = new Campo().mayusculas(3);
-
-    private final JComboBox<Opcion> cmbSede = new JComboBox<>();
-    private final JComboBox<Opcion> cmbDeporte = new JComboBox<>();
-    private final JComboBox<Opcion> cmbCategoria = new JComboBox<>();
-    private final JComboBox<String> cmbDias = new JComboBox<>(new String[]{
-        "Lun - Mié - Vie", "Mar - Jue", "Lun - Mié", "Mar - Jue - Sáb", "Lun a Vie", "Sáb - Dom"
-    });
-    private final CampoHora txtInicio = new CampoHora("16:00");
-    private final CampoHora txtFin = new CampoHora("18:00");
-    private final Campo txtCupo = new Campo("25").digitos(3);
     private final DefaultListModel<Opcion> modeloProfes = new DefaultListModel<>();
-    private final JList<Opcion> lstProfesores = new JList<>(modeloProfes);
-    private final JScrollPane spProfesores = new JScrollPane(lstProfesores);
-    private final JButton btnGuardar = crearBotonRelleno("Guardar horario", Estilo.VERDE);
-    private final JButton btnCancelar = crearBotonContorno("Cancelar", Estilo.VERDE);
-
     private final ModeloSoloLectura modelo = new ModeloSoloLectura(
             "Código", "Sede", "Deporte", "Categoría", "Días", "Horario",
             "Horas/sem", "Cupo", "Profesores", "Acciones");
-    private final JTable tblHorarios = new JTable(modelo);
     private final List<Horario> filas = new ArrayList<>();
 
     public Horarios() {
-        super("ERP · Consorcio Deportivo Madrid Trujillo — Horarios y Categorías");
-        construirInterfaz();
+        initComponents();
+        lblHInfo.setText("Categorías " + Categorias.anio() + " (U-5 a U-17) y deportes");
+        // Detalles que el diseñador no puede representar: iconos SVG generados, filtros de escritura y modelos.
+        lblTitulo.setIcon(Tema.icono("calendario", 26, Tema.VERDE));
+        for (JLabel l : new JLabel[]{lblHInfo, lblHForm, lblHTabla}) {
+            l.setIcon(Tema.marcaSeccion(Tema.DORADO));
+            l.putClientProperty("tema.fuente", Estilo.negrita(15f));
+        }
+        txtDepNombre.longitud(35);
+        txtDepCodigo.mayusculas(3);
+        txtCupo.digitos(3);
+        lstProfesores.setModel(modeloProfes);
+        tblHorarios.setModel(modelo);
+        scrHorarios.getViewport().setBackground(Color.WHITE);
+        scrHoja.getViewport().setOpaque(false);
+        scrHoja.getVerticalScrollBar().setUnitIncrement(16);
         Marco.instalar(this, btnMenu, btnSalir, lblLogo, lblUsuario, this::refrescar);
         // Marco.instalar aplica el estilo antiguo a todo el árbol: aquí se impone la paleta cálida.
         Tema.pulir(getContentPane());
@@ -99,161 +89,597 @@ public class Horarios extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private void construirInterfaz() {
-        JPanel fondo = Tema.lienzo();
-        fondo.add(crearCabecera(), BorderLayout.NORTH);
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+        java.awt.GridBagConstraints gridBagConstraints;
 
-        JPanel cuerpo = new JPanel(new BorderLayout(0, 12));
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
+        lblLogo = new javax.swing.JLabel();
+        pnlCabeceraDer = new javax.swing.JPanel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        cuerpo = new javax.swing.JPanel();
+        barraTitulo = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        scrHoja = new javax.swing.JScrollPane();
+        contenedor = new com.cdtm.erp.util.Tema.HojaScroll();
+        hoja = new javax.swing.JPanel();
+        norte = new javax.swing.JPanel();
+        cardInfo = new com.cdtm.erp.util.Tema.Tarjeta();
+        barraInfo = new javax.swing.JPanel();
+        lblHInfo = new javax.swing.JLabel();
+        cuerpoInfo = new javax.swing.JPanel();
+        pnlCategorias = new javax.swing.JPanel();
+        filaDeportes = new javax.swing.JPanel();
+        pDep = new javax.swing.JPanel();
+        lblEtNuevoDep = new javax.swing.JLabel();
+        txtDepNombre = new com.cdtm.erp.util.Campo();
+        lblEtCodDep = new javax.swing.JLabel();
+        txtDepCodigo = new com.cdtm.erp.util.Campo();
+        btnAddDep = new javax.swing.JButton();
+        btnDelDep = new javax.swing.JButton();
+        pildoraDep = new javax.swing.JPanel();
+        lblDeportes = new com.cdtm.erp.util.Tema.PildoraLabel();
+        formCard = new com.cdtm.erp.util.Tema.Tarjeta();
+        barraForm = new javax.swing.JPanel();
+        lblHForm = new javax.swing.JLabel();
+        pildoraCodigo = new javax.swing.JPanel();
+        lblCodigo = new com.cdtm.erp.util.Tema.PildoraLabel();
+        camposIzq = new javax.swing.JPanel();
+        colSede = new javax.swing.JPanel();
+        lblEtSede = new javax.swing.JLabel();
+        cmbSede = new javax.swing.JComboBox<>();
+        colDeporte = new javax.swing.JPanel();
+        lblEtDeporte = new javax.swing.JLabel();
+        cmbDeporte = new javax.swing.JComboBox<>();
+        colCategoria = new javax.swing.JPanel();
+        lblEtCategoria = new javax.swing.JLabel();
+        cmbCategoria = new javax.swing.JComboBox<>();
+        colDias = new javax.swing.JPanel();
+        lblEtDias = new javax.swing.JLabel();
+        cmbDias = new javax.swing.JComboBox<>();
+        colInicio = new javax.swing.JPanel();
+        lblEtInicio = new javax.swing.JLabel();
+        txtInicio = new com.cdtm.erp.util.CampoHora();
+        colFin = new javax.swing.JPanel();
+        lblEtFin = new javax.swing.JLabel();
+        txtFin = new com.cdtm.erp.util.CampoHora();
+        colCupo = new javax.swing.JPanel();
+        lblEtCupo = new javax.swing.JLabel();
+        txtCupo = new com.cdtm.erp.util.Campo();
+        celdaBotones = new javax.swing.JPanel();
+        btnsForm = new javax.swing.JPanel();
+        btnGuardar = new javax.swing.JButton();
+        btnCancelar = new javax.swing.JButton();
+        colProfesores = new javax.swing.JPanel();
+        lblEtProfesores = new javax.swing.JLabel();
+        spProfesores = new javax.swing.JScrollPane();
+        lstProfesores = new javax.swing.JList<>();
+        cardTabla = new com.cdtm.erp.util.Tema.Tarjeta();
+        barraTabla = new javax.swing.JPanel();
+        lblHTabla = new javax.swing.JLabel();
+        lblTotal = new com.cdtm.erp.util.Tema.PildoraLabel();
+        scrHorarios = new javax.swing.JScrollPane();
+        tblHorarios = new javax.swing.JTable();
+        pie = new javax.swing.JPanel();
+        btnNuevo = new javax.swing.JButton();
+        btnCopiar = new javax.swing.JButton();
+        btnExcel = new javax.swing.JButton();
+
+        setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Horarios y Categorías");
+
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setLayout(new java.awt.BorderLayout());
+
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
+
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_40.png"))); // NOI18N
+        pnlCabecera.add(lblLogo, java.awt.BorderLayout.WEST);
+
+        pnlCabeceraDer.setOpaque(false);
+        pnlCabeceraDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        pnlCabeceraDer.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setOpaque(false);
+        pnlCabeceraDer.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setOpaque(false);
+        pnlCabeceraDer.add(btnSalir);
+
+        pnlCabecera.add(pnlCabeceraDer, java.awt.BorderLayout.EAST);
+
+        fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
+
+        cuerpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 0, 22));
         cuerpo.setOpaque(false);
-        cuerpo.setBorder(BorderFactory.createEmptyBorder(14, 22, 0, 22));
-        cuerpo.add(crearBarraTitulo(), BorderLayout.NORTH);
+        cuerpo.setLayout(new java.awt.BorderLayout(0, 12));
 
-        // La hoja es transparente: cada bloque es su propia tarjeta Bento. Si no cabe (laptop 1366x768) se desplaza.
-        JPanel hoja = new JPanel(new BorderLayout(0, 14));
-        hoja.setName("pnlHoja");
+        barraTitulo.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 0, 0, 0));
+        barraTitulo.setOpaque(false);
+        barraTitulo.setLayout(new java.awt.BorderLayout());
+
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(31, 42, 34));
+        lblTitulo.setText("Horarios y Categorías");
+        lblTitulo.setIconTextGap(12);
+        lblTitulo.setName("lblTituloTema"); // NOI18N
+        barraTitulo.add(lblTitulo, java.awt.BorderLayout.CENTER);
+
+        cuerpo.add(barraTitulo, java.awt.BorderLayout.NORTH);
+
+        scrHoja.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrHoja.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrHoja.setOpaque(false);
+
+        contenedor.setLayout(new java.awt.BorderLayout());
+
+        hoja.setName("pnlHoja"); // NOI18N
         hoja.setOpaque(false);
+        hoja.setLayout(new java.awt.BorderLayout(0, 14));
 
-        JPanel norte = new JPanel(new BorderLayout(0, 14));
         norte.setOpaque(false);
+        norte.setLayout(new java.awt.BorderLayout(0, 14));
 
-        // ---- Tarjeta 1: categorías vigentes y alta/baja de deportes
-        JPanel cardInfo = new Tema.Tarjeta(new BorderLayout(0, 8));
-        cardInfo.setName("tarjetaInfo");
-        cardInfo.setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 18));
-        cardInfo.add(Tema.barraSeccion("Categorías " + Categorias.anio() + " (U-5 a U-17) y deportes", null),
-                BorderLayout.NORTH);
+        cardInfo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
+        cardInfo.setName("tarjetaInfo"); // NOI18N
+        cardInfo.setLayout(new java.awt.BorderLayout(0, 8));
 
-        JPanel cuerpoInfo = new JPanel(new BorderLayout(0, 12));
+        barraInfo.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        barraInfo.setOpaque(false);
+        barraInfo.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblHInfo.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHInfo.setForeground(new java.awt.Color(31, 42, 34));
+        lblHInfo.setText("Categorías (U-5 a U-17) y deportes");
+        lblHInfo.setIconTextGap(10);
+        lblHInfo.setName("lblNegSeccion"); // NOI18N
+        barraInfo.add(lblHInfo, java.awt.BorderLayout.WEST);
+
+        cardInfo.add(barraInfo, java.awt.BorderLayout.NORTH);
+
         cuerpoInfo.setOpaque(false);
+        cuerpoInfo.setLayout(new java.awt.BorderLayout(0, 12));
+
         pnlCategorias.setOpaque(false);
-        cuerpoInfo.add(pnlCategorias, BorderLayout.NORTH);
+        pnlCategorias.setLayout(new java.awt.GridLayout(0, 7, 8, 8));
+        cuerpoInfo.add(pnlCategorias, java.awt.BorderLayout.NORTH);
 
-        JPanel pDep = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        pDep.setOpaque(false);
-        txtDepNombre.setPreferredSize(new Dimension(170, 36));
-        txtDepCodigo.setPreferredSize(new Dimension(70, 36));
-        JButton btnAddDep = crearBotonRelleno("+ Agregar deporte", Estilo.AZUL);
-        btnAddDep.addActionListener(e -> agregarDeporte());
-        JButton btnDelDep = crearBotonContorno("Quitar deporte", Estilo.ROJO);
-        btnDelDep.addActionListener(e -> quitarDeporte());
-        pDep.add(etiquetaCampo("Nuevo deporte:"));
-        pDep.add(txtDepNombre);
-        pDep.add(etiquetaCampo("Código (3 letras):"));
-        pDep.add(txtDepCodigo);
-        pDep.add(btnAddDep);
-        pDep.add(btnDelDep);
-        JPanel filaDeportes = new JPanel(new BorderLayout(0, 8));
         filaDeportes.setOpaque(false);
-        filaDeportes.add(pDep, BorderLayout.NORTH);
-        JPanel pildoraDep = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        pildoraDep.setOpaque(false);
-        pildoraDep.add(lblDeportes);
-        filaDeportes.add(pildoraDep, BorderLayout.CENTER);
-        cuerpoInfo.add(filaDeportes, BorderLayout.CENTER);
-        cardInfo.add(cuerpoInfo, BorderLayout.CENTER);
-        norte.add(cardInfo, BorderLayout.NORTH);
+        filaDeportes.setLayout(new java.awt.BorderLayout(0, 8));
 
-        // ---- Tarjeta 2: formulario de horario
-        JPanel formCard = new Tema.Tarjeta(new BorderLayout(16, 8));
-        formCard.setName("tarjetaForm");
-        formCard.setBorder(BorderFactory.createEmptyBorder(14, 18, 16, 18));
-        JPanel pildoraCodigo = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        pDep.setOpaque(false);
+        pDep.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+
+        lblEtNuevoDep.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtNuevoDep.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtNuevoDep.setText("Nuevo deporte:");
+        lblEtNuevoDep.setName("lblEtTema"); // NOI18N
+        pDep.add(lblEtNuevoDep);
+
+        txtDepNombre.setPreferredSize(new java.awt.Dimension(170, 36));
+        pDep.add(txtDepNombre);
+
+        lblEtCodDep.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCodDep.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCodDep.setText("Código (3 letras):");
+        lblEtCodDep.setName("lblEtTema"); // NOI18N
+        pDep.add(lblEtCodDep);
+
+        txtDepCodigo.setPreferredSize(new java.awt.Dimension(70, 36));
+        pDep.add(txtDepCodigo);
+
+        btnAddDep.setBackground(new java.awt.Color(143, 106, 28));
+        btnAddDep.setForeground(new java.awt.Color(255, 255, 255));
+        btnAddDep.setText("+ Agregar deporte");
+        btnAddDep.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAddDepActionPerformed(evt);
+            }
+        });
+        pDep.add(btnAddDep);
+
+        btnDelDep.setBackground(new java.awt.Color(250, 249, 245));
+        btnDelDep.setForeground(new java.awt.Color(178, 58, 51));
+        btnDelDep.setText("Quitar deporte");
+        btnDelDep.setOpaque(false);
+        btnDelDep.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDelDepActionPerformed(evt);
+            }
+        });
+        pDep.add(btnDelDep);
+
+        filaDeportes.add(pDep, java.awt.BorderLayout.NORTH);
+
+        pildoraDep.setOpaque(false);
+        pildoraDep.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+
+        lblDeportes.setForeground(new java.awt.Color(31, 42, 34));
+        lblDeportes.setText("Registrados: ");
+        lblDeportes.setFondo(new java.awt.Color(232, 228, 218));
+        pildoraDep.add(lblDeportes);
+
+        filaDeportes.add(pildoraDep, java.awt.BorderLayout.CENTER);
+
+        cuerpoInfo.add(filaDeportes, java.awt.BorderLayout.CENTER);
+
+        cardInfo.add(cuerpoInfo, java.awt.BorderLayout.CENTER);
+
+        norte.add(cardInfo, java.awt.BorderLayout.NORTH);
+
+        formCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
+        formCard.setName("tarjetaForm"); // NOI18N
+        formCard.setLayout(new java.awt.BorderLayout(16, 8));
+
+        barraForm.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        barraForm.setOpaque(false);
+        barraForm.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblHForm.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHForm.setForeground(new java.awt.Color(31, 42, 34));
+        lblHForm.setText("Programar horario");
+        lblHForm.setIconTextGap(10);
+        lblHForm.setName("lblNegSeccion"); // NOI18N
+        barraForm.add(lblHForm, java.awt.BorderLayout.WEST);
+
         pildoraCodigo.setOpaque(false);
+        pildoraCodigo.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+
+        lblCodigo.setForeground(new java.awt.Color(31, 42, 34));
+        lblCodigo.setText("Código: (Se asigna al guardar)");
+        lblCodigo.setFondo(new java.awt.Color(232, 228, 218));
         pildoraCodigo.add(lblCodigo);
-        formCard.add(Tema.barraSeccion("Programar horario", pildoraCodigo), BorderLayout.NORTH);
+
+        barraForm.add(pildoraCodigo, java.awt.BorderLayout.EAST);
+
+        formCard.add(barraForm, java.awt.BorderLayout.NORTH);
+
+        camposIzq.setOpaque(false);
+        camposIzq.setLayout(new java.awt.GridBagLayout());
+
+        colSede.setOpaque(false);
+        colSede.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtSede.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtSede.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtSede.setText("<html><span style='color:#1F2A22'>Sede</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtSede.setName("lblEtTema"); // NOI18N
+        colSede.add(lblEtSede, java.awt.BorderLayout.NORTH);
+
+        cmbSede.setMinimumSize(new java.awt.Dimension(130, 36));
+        cmbSede.setPreferredSize(new java.awt.Dimension(31, 36));
+        colSede.add(cmbSede, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colSede, gridBagConstraints);
+
+        colDeporte.setOpaque(false);
+        colDeporte.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtDeporte.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtDeporte.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtDeporte.setText("<html><span style='color:#1F2A22'>Deporte</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtDeporte.setName("lblEtTema"); // NOI18N
+        colDeporte.add(lblEtDeporte, java.awt.BorderLayout.NORTH);
+
+        cmbDeporte.setMinimumSize(new java.awt.Dimension(130, 36));
+        cmbDeporte.setPreferredSize(new java.awt.Dimension(31, 36));
+        colDeporte.add(cmbDeporte, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colDeporte, gridBagConstraints);
+
+        colCategoria.setOpaque(false);
+        colCategoria.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtCategoria.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCategoria.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCategoria.setText("<html><span style='color:#1F2A22'>Categoría</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtCategoria.setName("lblEtTema"); // NOI18N
+        colCategoria.add(lblEtCategoria, java.awt.BorderLayout.NORTH);
+
+        cmbCategoria.setMinimumSize(new java.awt.Dimension(178, 36));
+        cmbCategoria.setPreferredSize(new java.awt.Dimension(31, 36));
+        colCategoria.add(cmbCategoria, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colCategoria, gridBagConstraints);
+
+        colDias.setOpaque(false);
+        colDias.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtDias.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtDias.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtDias.setText("<html><span style='color:#1F2A22'>Días de entrenamiento</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtDias.setName("lblEtTema"); // NOI18N
+        colDias.add(lblEtDias, java.awt.BorderLayout.NORTH);
 
         cmbDias.setEditable(true);
-        cmbSede.setMinimumSize(new Dimension(130, 36));
-        cmbDeporte.setMinimumSize(new Dimension(130, 36));
-        cmbCategoria.setMinimumSize(new Dimension(178, 36));
-        cmbDias.setMinimumSize(new Dimension(150, 36));
-        JPanel camposIzq = new JPanel(new GridBagLayout());
-        camposIzq.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.fill = GridBagConstraints.HORIZONTAL;
-        g.insets = new Insets(4, 0, 6, 12);
-        g.weightx = 1.0;
+        cmbDias.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Lun - Mié - Vie", "Mar - Jue", "Lun - Mié", "Mar - Jue - Sáb", "Lun a Vie", "Sáb - Dom" }));
+        cmbDias.setMinimumSize(new java.awt.Dimension(150, 36));
+        cmbDias.setPreferredSize(new java.awt.Dimension(129, 36));
+        colDias.add(cmbDias, java.awt.BorderLayout.CENTER);
 
-        g.gridy = 0;
-        g.gridx = 0;
-        camposIzq.add(campo("Sede", true, cmbSede), g);
-        g.gridx = 1;
-        camposIzq.add(campo("Deporte", true, cmbDeporte), g);
-        g.gridx = 2;
-        camposIzq.add(campo("Categoría", true, cmbCategoria), g);
-        g.gridx = 3;
-        camposIzq.add(campo("Días de entrenamiento", true, cmbDias), g);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colDias, gridBagConstraints);
 
-        g.gridy = 1;
-        g.gridx = 0;
-        camposIzq.add(campo("Hora inicio (HH:mm)", true, txtInicio), g);
-        g.gridx = 1;
-        camposIzq.add(campo("Hora fin (HH:mm)", true, txtFin), g);
-        g.gridx = 2;
-        camposIzq.add(campo("Cupo máximo", true, txtCupo), g);
+        colInicio.setOpaque(false);
+        colInicio.setLayout(new java.awt.BorderLayout(0, 4));
 
-        JPanel btnsForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        btnsForm.setOpaque(false);
-        btnGuardar.addActionListener(e -> guardarHorario());
-        btnCancelar.addActionListener(e -> limpiarHorario());
-        btnsForm.add(btnGuardar);
-        btnsForm.add(btnCancelar);
-        JPanel celdaBotones = new JPanel(new BorderLayout());
+        lblEtInicio.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtInicio.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtInicio.setText("<html><span style='color:#1F2A22'>Hora inicio (HH:mm)</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtInicio.setName("lblEtTema"); // NOI18N
+        colInicio.add(lblEtInicio, java.awt.BorderLayout.NORTH);
+
+        txtInicio.setPreferredSize(new java.awt.Dimension(89, 36));
+        colInicio.add(txtInicio, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colInicio, gridBagConstraints);
+
+        colFin.setOpaque(false);
+        colFin.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtFin.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtFin.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtFin.setText("<html><span style='color:#1F2A22'>Hora fin (HH:mm)</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtFin.setName("lblEtTema"); // NOI18N
+        colFin.add(lblEtFin, java.awt.BorderLayout.NORTH);
+
+        txtFin.setPreferredSize(new java.awt.Dimension(89, 36));
+        colFin.add(txtFin, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colFin, gridBagConstraints);
+
+        colCupo.setOpaque(false);
+        colCupo.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtCupo.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCupo.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCupo.setText("<html><span style='color:#1F2A22'>Cupo máximo</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtCupo.setName("lblEtTema"); // NOI18N
+        colCupo.add(lblEtCupo, java.awt.BorderLayout.NORTH);
+
+        txtCupo.setText("25");
+        txtCupo.setPreferredSize(new java.awt.Dimension(35, 36));
+        colCupo.add(txtCupo, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 12);
+        camposIzq.add(colCupo, gridBagConstraints);
+
         celdaBotones.setOpaque(false);
-        celdaBotones.add(btnsForm, BorderLayout.SOUTH);
-        g.gridx = 3;
-        g.insets = new Insets(4, 0, 6, 0);
-        camposIzq.add(celdaBotones, g);
+        celdaBotones.setLayout(new java.awt.BorderLayout());
 
-        formCard.add(camposIzq, BorderLayout.CENTER);
+        btnsForm.setOpaque(false);
+        btnsForm.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
 
-        lstProfesores.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
-        spProfesores.setPreferredSize(new Dimension(220, 112));
-        formCard.add(campo("Profesores (Ctrl para varios)", true, spProfesores), BorderLayout.EAST);
+        btnGuardar.setBackground(new java.awt.Color(27, 101, 53));
+        btnGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnGuardar.setText("Guardar horario");
+        btnGuardar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGuardarActionPerformed(evt);
+            }
+        });
+        btnsForm.add(btnGuardar);
 
-        norte.add(formCard, BorderLayout.CENTER);
-        hoja.add(norte, BorderLayout.NORTH);
+        btnCancelar.setBackground(new java.awt.Color(250, 249, 245));
+        btnCancelar.setForeground(new java.awt.Color(27, 101, 53));
+        btnCancelar.setText("Cancelar");
+        btnCancelar.setOpaque(false);
+        btnCancelar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCancelarActionPerformed(evt);
+            }
+        });
+        btnsForm.add(btnCancelar);
 
-        // ---- Tarjeta 3: tabla de horarios
-        JPanel cardTabla = new Tema.Tarjeta(new BorderLayout(0, 10));
-        cardTabla.setName("tarjetaTabla");
-        cardTabla.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
-        cardTabla.add(Tema.barraSeccion("Turnos y horarios programados", lblTotal), BorderLayout.NORTH);
-        tblHorarios.setName("tblHorarios");
-        cardTabla.add(Estilo.scroll(tblHorarios, 260), BorderLayout.CENTER);
+        celdaBotones.add(btnsForm, java.awt.BorderLayout.SOUTH);
 
-        // Pie
-        JPanel pie = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(4, 0, 6, 0);
+        camposIzq.add(celdaBotones, gridBagConstraints);
+
+        formCard.add(camposIzq, java.awt.BorderLayout.CENTER);
+
+        colProfesores.setOpaque(false);
+        colProfesores.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtProfesores.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtProfesores.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtProfesores.setText("<html><span style='color:#1F2A22'>Profesores (Ctrl para varios)</span> <span style='color:#B23A33'>*</span></html>");
+        lblEtProfesores.setName("lblEtTema"); // NOI18N
+        colProfesores.add(lblEtProfesores, java.awt.BorderLayout.NORTH);
+
+        spProfesores.setPreferredSize(new java.awt.Dimension(220, 112));
+
+        lstProfesores.setSelectionMode(javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+        spProfesores.setViewportView(lstProfesores);
+
+        colProfesores.add(spProfesores, java.awt.BorderLayout.CENTER);
+
+        formCard.add(colProfesores, java.awt.BorderLayout.EAST);
+
+        norte.add(formCard, java.awt.BorderLayout.CENTER);
+
+        hoja.add(norte, java.awt.BorderLayout.NORTH);
+
+        cardTabla.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 14, 18));
+        cardTabla.setName("tarjetaTabla"); // NOI18N
+        cardTabla.setLayout(new java.awt.BorderLayout(0, 10));
+
+        barraTabla.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        barraTabla.setOpaque(false);
+        barraTabla.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblHTabla.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHTabla.setForeground(new java.awt.Color(31, 42, 34));
+        lblHTabla.setText("Turnos y horarios programados");
+        lblHTabla.setIconTextGap(10);
+        lblHTabla.setName("lblNegSeccion"); // NOI18N
+        barraTabla.add(lblHTabla, java.awt.BorderLayout.WEST);
+
+        lblTotal.setForeground(new java.awt.Color(31, 42, 34));
+        lblTotal.setText("0 horarios");
+        lblTotal.setFondo(new java.awt.Color(232, 228, 218));
+        barraTabla.add(lblTotal, java.awt.BorderLayout.EAST);
+
+        cardTabla.add(barraTabla, java.awt.BorderLayout.NORTH);
+
+        scrHorarios.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(221, 227, 217)));
+        scrHorarios.setPreferredSize(new java.awt.Dimension(400, 260));
+
+        tblHorarios.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Código", "Sede", "Deporte", "Categoría", "Días", "Horario", "Horas/sem", "Cupo", "Profesores", "Acciones"
+            }
+        ));
+        tblHorarios.setName("tblHorarios"); // NOI18N
+        scrHorarios.setViewportView(tblHorarios);
+
+        cardTabla.add(scrHorarios, java.awt.BorderLayout.CENTER);
+
         pie.setOpaque(false);
-        JButton btnNuevo = crearBotonRelleno("+ Nuevo horario", Estilo.VERDE);
-        JButton btnCopiar = crearBotonContorno("Copiar tabla", Estilo.TEXTO);
-        JButton btnExcel = crearBotonContorno("Exportar a Excel", Estilo.AZUL);
-        btnNuevo.addActionListener(e -> limpiarHorario());
-        btnCopiar.addActionListener(e -> Exportador.copiar(tblHorarios, this));
-        btnExcel.addActionListener(e -> ExportadorXlsx.guardar(tblHorarios, this, "horarios"));
+        pie.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+
+        btnNuevo.setBackground(new java.awt.Color(27, 101, 53));
+        btnNuevo.setForeground(new java.awt.Color(255, 255, 255));
+        btnNuevo.setText("+ Nuevo horario");
+        btnNuevo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNuevoActionPerformed(evt);
+            }
+        });
         pie.add(btnNuevo);
+
+        btnCopiar.setBackground(new java.awt.Color(250, 249, 245));
+        btnCopiar.setForeground(new java.awt.Color(31, 42, 34));
+        btnCopiar.setText("Copiar tabla");
+        btnCopiar.setOpaque(false);
+        btnCopiar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCopiarActionPerformed(evt);
+            }
+        });
         pie.add(btnCopiar);
+
+        btnExcel.setBackground(new java.awt.Color(250, 249, 245));
+        btnExcel.setForeground(new java.awt.Color(143, 106, 28));
+        btnExcel.setText("Exportar a Excel");
+        btnExcel.setOpaque(false);
+        btnExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnExcelActionPerformed(evt);
+            }
+        });
         pie.add(btnExcel);
-        cardTabla.add(pie, BorderLayout.SOUTH);
-        hoja.add(cardTabla, BorderLayout.CENTER);
 
-        cuerpo.add(Tema.envolverEnScroll(hoja), BorderLayout.CENTER);
-        fondo.add(cuerpo, BorderLayout.CENTER);
-        setContentPane(fondo);
-    }
+        cardTabla.add(pie, java.awt.BorderLayout.SOUTH);
 
-    private JPanel crearCabecera() {
-        lblLogo.setIcon(Estilo.logo(40));
-        return Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
-    }
+        hoja.add(cardTabla, java.awt.BorderLayout.CENTER);
 
-    private JPanel crearBarraTitulo() {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setOpaque(false);
-        p.setBorder(BorderFactory.createEmptyBorder(2, 0, 0, 0));
-        p.add(Tema.titulo("Horarios y Categorías", "calendario"), BorderLayout.CENTER);
-        return p;
-    }
+        contenedor.add(hoja, java.awt.BorderLayout.CENTER);
+
+        scrHoja.setViewportView(contenedor);
+
+        cuerpo.add(scrHoja, java.awt.BorderLayout.CENTER);
+
+        fondo.add(cuerpo, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void btnAddDepActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddDepActionPerformed
+        agregarDeporte();
+    }//GEN-LAST:event_btnAddDepActionPerformed
+
+    private void btnDelDepActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDelDepActionPerformed
+        quitarDeporte();
+    }//GEN-LAST:event_btnDelDepActionPerformed
+
+    private void btnGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarActionPerformed
+        guardarHorario();
+    }//GEN-LAST:event_btnGuardarActionPerformed
+
+    private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
+        limpiarHorario();
+    }//GEN-LAST:event_btnCancelarActionPerformed
+
+    private void btnNuevoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevoActionPerformed
+        limpiarHorario();
+    }//GEN-LAST:event_btnNuevoActionPerformed
+
+    private void btnCopiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCopiarActionPerformed
+        Exportador.copiar(tblHorarios, this);
+    }//GEN-LAST:event_btnCopiarActionPerformed
+
+    private void btnExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExcelActionPerformed
+        ExportadorXlsx.guardar(tblHorarios, this, "horarios");
+    }//GEN-LAST:event_btnExcelActionPerformed
 
     private void configurarTabla() {
         Tema.tabla(tblHorarios, 40);
@@ -572,35 +998,84 @@ public class Horarios extends JFrame {
         return l;
     }
 
-    private static JLabel etiquetaCampo(String t) {
-        return Tema.etiqueta(t);
-    }
-
-    private static JPanel campo(String etiqueta, boolean obligatorio, JComponent comp) {
-        JPanel p = new JPanel(new BorderLayout(0, 4));
-        p.setOpaque(false);
-        JLabel l = new JLabel(obligatorio
-                ? "<html><span style='color:#1F2A22'>" + etiqueta + "</span> <span style='color:#B23A33'>*</span></html>"
-                : etiqueta);
-        l.setName("lblEtTema");
-        l.setForeground(Tema.TEXTO_SUAVE);
-        p.add(l, BorderLayout.NORTH);
-        if (!(comp instanceof JScrollPane)) {
-            comp.setPreferredSize(new Dimension(comp.getPreferredSize().width, 36));
-        }
-        p.add(comp, BorderLayout.CENTER);
-        return p;
-    }
-
-    private static JButton crearBotonRelleno(String texto, Color fondo) {
-        return Tema.botonRelleno(texto, Tema.acento(fondo));
-    }
-
-    private static JButton crearBotonContorno(String texto, Color color) {
-        return Tema.botonContorno(texto, Tema.acento(color));
-    }
-
     private void aviso(String m) {
         com.cdtm.erp.ui.ModernDialog.message(this, m, "Horarios y Categor\u00edas", JOptionPane.WARNING_MESSAGE);
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel barraForm;
+    private javax.swing.JPanel barraInfo;
+    private javax.swing.JPanel barraTabla;
+    private javax.swing.JPanel barraTitulo;
+    private javax.swing.JButton btnAddDep;
+    private javax.swing.JButton btnCancelar;
+    private javax.swing.JButton btnCopiar;
+    private javax.swing.JButton btnDelDep;
+    private javax.swing.JButton btnExcel;
+    private javax.swing.JButton btnGuardar;
+    private javax.swing.JButton btnMenu;
+    private javax.swing.JButton btnNuevo;
+    private javax.swing.JButton btnSalir;
+    private javax.swing.JPanel btnsForm;
+    private javax.swing.JPanel camposIzq;
+    private com.cdtm.erp.util.Tema.Tarjeta cardInfo;
+    private com.cdtm.erp.util.Tema.Tarjeta cardTabla;
+    private javax.swing.JPanel celdaBotones;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbCategoria;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbDeporte;
+    private javax.swing.JComboBox<String> cmbDias;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbSede;
+    private javax.swing.JPanel colCategoria;
+    private javax.swing.JPanel colCupo;
+    private javax.swing.JPanel colDeporte;
+    private javax.swing.JPanel colDias;
+    private javax.swing.JPanel colFin;
+    private javax.swing.JPanel colInicio;
+    private javax.swing.JPanel colProfesores;
+    private javax.swing.JPanel colSede;
+    private com.cdtm.erp.util.Tema.HojaScroll contenedor;
+    private javax.swing.JPanel cuerpo;
+    private javax.swing.JPanel cuerpoInfo;
+    private javax.swing.JPanel filaDeportes;
+    private javax.swing.JPanel fondo;
+    private com.cdtm.erp.util.Tema.Tarjeta formCard;
+    private javax.swing.JPanel hoja;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblCodigo;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblDeportes;
+    private javax.swing.JLabel lblEtCategoria;
+    private javax.swing.JLabel lblEtCodDep;
+    private javax.swing.JLabel lblEtCupo;
+    private javax.swing.JLabel lblEtDeporte;
+    private javax.swing.JLabel lblEtDias;
+    private javax.swing.JLabel lblEtFin;
+    private javax.swing.JLabel lblEtInicio;
+    private javax.swing.JLabel lblEtNuevoDep;
+    private javax.swing.JLabel lblEtProfesores;
+    private javax.swing.JLabel lblEtSede;
+    private javax.swing.JLabel lblHForm;
+    private javax.swing.JLabel lblHInfo;
+    private javax.swing.JLabel lblHTabla;
+    private javax.swing.JLabel lblLogo;
+    private javax.swing.JLabel lblTitulo;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblTotal;
+    private javax.swing.JLabel lblUsuario;
+    private javax.swing.JList<com.cdtm.erp.util.Opcion> lstProfesores;
+    private javax.swing.JPanel norte;
+    private javax.swing.JPanel pDep;
+    private javax.swing.JPanel pie;
+    private javax.swing.JPanel pildoraCodigo;
+    private javax.swing.JPanel pildoraDep;
+    private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCabeceraDer;
+    private javax.swing.JPanel pnlCategorias;
+    private javax.swing.JScrollPane scrHoja;
+    private javax.swing.JScrollPane scrHorarios;
+    private javax.swing.JScrollPane spProfesores;
+    private javax.swing.JTable tblHorarios;
+    private com.cdtm.erp.util.Campo txtCupo;
+    private com.cdtm.erp.util.Campo txtDepCodigo;
+    private com.cdtm.erp.util.Campo txtDepNombre;
+    private com.cdtm.erp.util.CampoHora txtFin;
+    private com.cdtm.erp.util.CampoHora txtInicio;
+    // End of variables declaration//GEN-END:variables
 }

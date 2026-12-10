@@ -32,6 +32,26 @@ public class Sedes extends javax.swing.JFrame {
 
     public Sedes() {
         initComponents();
+        txtCodigo.mayusculas(3);
+        txtContacto.digitos(9);
+        // Detalles que el diseñador no puede representar: iconos SVG generados.
+        lblTitulo.setIcon(Tema.icono("sedes", 26, Tema.VERDE));
+        for (javax.swing.JLabel l : new javax.swing.JLabel[]{lblHDatos, lblHResumen, lblHTabla}) {
+            l.setIcon(Tema.marcaSeccion(Tema.DORADO));
+            l.putClientProperty("tema.fuente", Estilo.negrita(15f));
+        }
+        // Las otras dos pestañas se arman aquí: el control de píldoras no es un JTabbedPane y el diseñador solo
+        // puede mostrar una a la vez, así que en Design se ve la primera, que es la que aparece al abrir.
+        construirTabContratos();
+        construirTabCentros();
+        tabs = new Tema.Pestanas();
+        tabs.setName("tabs");
+        pnlContenido.remove(pnlTabSedes);
+        tabs.addTab("Sedes", Tema.envolverEnScroll(pnlTabSedes));
+        tabs.addTab("Contratos de Alquiler", Tema.envolverEnScroll(pnlTabContratos));
+        tabs.addTab("Centros de Costo", Tema.envolverEnScroll(pnlTabCentros));
+        pnlContenido.add(tabs, java.awt.BorderLayout.CENTER);
+
         modSedes = new ModeloSoloLectura("Código", "Sede", "Centro de costo", "Dirección", "Contacto",
                 "Costo de alquiler", "Estado", "Acciones");
         tblSedes.setModel(modSedes);
@@ -116,221 +136,558 @@ public class Sedes extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }
 
-    /**
-     * Construye la interfaz a mano con el tema Bento cálido de {@link Tema}: lienzo {@code #F3F0E8}, tarjetas
-     * {@code #FAF9F5} redondeadas (arc 20) con borde {@code #E2DDD2}, pestañas de píldora deslizante y cada pestaña
-     * en un {@code JScrollPane} vertical para pantallas de 1366x768. Ya no es un formulario de NetBeans.
-     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
-        fondo = Tema.lienzo();
-        fondo.setName("fondo");
+        java.awt.GridBagConstraints gridBagConstraints;
 
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
         lblLogo = new javax.swing.JLabel();
-        lblLogo.setName("lblLogo");
-        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png")));
-        lblUsuario = new javax.swing.JLabel("usuario · ADM");
-        lblUsuario.setName("lblUsuario");
-        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        btnSalir = Tema.botonContorno("Salir", Tema.VERDE);
-        btnSalir.setName("btnSalir");
-        btnSalir.addActionListener(this::btnSalirActionPerformed);
-        btnMenu = Tema.botonContorno("← Menú", Tema.VERDE);
-        btnMenu.setName("btnMenu");
-        btnMenu.addActionListener(this::btnMenuActionPerformed);
-        pnlCabecera = Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
+        pnlCabeceraDer = new javax.swing.JPanel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        pnlContenido = new javax.swing.JPanel();
+        norte = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        pnlTabSedes = new javax.swing.JPanel();
+        arriba = new javax.swing.JPanel();
+        pnlTarjetaDatos = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblHDatos = new javax.swing.JLabel();
+        colCodigo = new javax.swing.JPanel();
+        lblEtCodigo = new javax.swing.JLabel();
+        txtCodigo = new com.cdtm.erp.util.Campo();
+        colNombre = new javax.swing.JPanel();
+        lblEtNombre = new javax.swing.JLabel();
+        txtNombre = new javax.swing.JTextField();
+        colDireccion = new javax.swing.JPanel();
+        lblEtDireccion = new javax.swing.JLabel();
+        txtDireccion = new javax.swing.JTextField();
+        colContacto = new javax.swing.JPanel();
+        lblEtContacto = new javax.swing.JLabel();
+        txtContacto = new com.cdtm.erp.util.Campo();
+        colCentro = new javax.swing.JPanel();
+        lblEtCentro = new javax.swing.JLabel();
+        cmbCentro = new javax.swing.JComboBox<>();
+        colEstado = new javax.swing.JPanel();
+        lblEtEstado = new javax.swing.JLabel();
+        cmbEstado = new javax.swing.JComboBox<>();
+        filaBotonesDatos = new javax.swing.JPanel();
+        btnGuardar = new javax.swing.JButton();
+        btnCancelar = new javax.swing.JButton();
+        pnlTarjetaResumen = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblHResumen = new javax.swing.JLabel();
+        lblEtCostoV = new javax.swing.JLabel();
+        lblGrandeCosto = new javax.swing.JLabel();
+        lblEtVig = new javax.swing.JLabel();
+        lblNegVigencia = new javax.swing.JLabel();
+        btnVerContrato = new javax.swing.JButton();
+        pnlTarjetaTabla = new com.cdtm.erp.util.Tema.Tarjeta();
+        cabTabla = new javax.swing.JPanel();
+        lblHTabla = new javax.swing.JLabel();
+        herramientas = new javax.swing.JPanel();
+        txtBuscar = new javax.swing.JTextField();
+        btnFiltros = new javax.swing.JButton();
+        scrSedes = new javax.swing.JScrollPane();
+        tblSedes = new javax.swing.JTable();
+        pieTabla = new javax.swing.JPanel();
+        filaBotonesTabla = new javax.swing.JPanel();
+        btnNuevo = new javax.swing.JButton();
+        btnModificar = new javax.swing.JButton();
+        btnDesactivar = new javax.swing.JButton();
+        btnExportar = new javax.swing.JButton();
+        lblNegTotal = new com.cdtm.erp.util.Tema.PildoraLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
         setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Gestión de Sedes y Centros de Costo");
         setMinimumSize(new java.awt.Dimension(1100, 680));
 
-        lblTitulo = Tema.titulo("Gestión de Sedes y Centros de Costo", "sedes");
-        lblTitulo.setName("lblTitulo");
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setName("fondo"); // NOI18N
+        fondo.setLayout(new java.awt.BorderLayout());
 
-        construirTabSedes();
-        construirTabContratos();
-        construirTabCentros();
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
 
-        tabs = new Tema.Pestanas();
-        tabs.setName("tabs");
-        tabs.addTab("Sedes", Tema.envolverEnScroll(pnlTabSedes));
-        tabs.addTab("Contratos de Alquiler", Tema.envolverEnScroll(pnlTabContratos));
-        tabs.addTab("Centros de Costo", Tema.envolverEnScroll(pnlTabCentros));
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png"))); // NOI18N
+        lblLogo.setName("lblLogo"); // NOI18N
+        pnlCabecera.add(lblLogo, java.awt.BorderLayout.WEST);
 
-        pnlContenido = new javax.swing.JPanel(new java.awt.BorderLayout(0, 12));
-        pnlContenido.setName("pnlContenido");
-        pnlContenido.setOpaque(false);
-        pnlContenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 0, 22));
-        javax.swing.JPanel norte = new javax.swing.JPanel(new java.awt.BorderLayout());
-        norte.setOpaque(false);
-        norte.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 0, 0, 0));
-        norte.add(lblTitulo, java.awt.BorderLayout.CENTER);
-        pnlContenido.add(norte, java.awt.BorderLayout.NORTH);
-        pnlContenido.add(tabs, java.awt.BorderLayout.CENTER);
+        pnlCabeceraDer.setOpaque(false);
+        pnlCabeceraDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblUsuario.setText("usuario · ADM");
+        lblUsuario.setName("lblUsuario"); // NOI18N
+        pnlCabeceraDer.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setName("btnMenu"); // NOI18N
+        btnMenu.setOpaque(false);
+        btnMenu.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnMenuActionPerformed(evt);
+            }
+        });
+        pnlCabeceraDer.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setName("btnSalir"); // NOI18N
+        btnSalir.setOpaque(false);
+        btnSalir.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSalirActionPerformed(evt);
+            }
+        });
+        pnlCabeceraDer.add(btnSalir);
+
+        pnlCabecera.add(pnlCabeceraDer, java.awt.BorderLayout.EAST);
 
         fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
-        fondo.add(pnlContenido, java.awt.BorderLayout.CENTER);
-        getContentPane().setLayout(new java.awt.BorderLayout());
-        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
-    }
 
-    // ------------------------------------------------------------------ pestaña Sedes
+        pnlContenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 0, 22));
+        pnlContenido.setName("pnlContenido"); // NOI18N
+        pnlContenido.setOpaque(false);
+        pnlContenido.setLayout(new java.awt.BorderLayout(0, 12));
 
-    private void construirTabSedes() {
-        lblHDatos = Tema.tituloSeccion("Datos de la sede");
-        lblEtCodigo = etiquetaObligatoria("Código de sede", true);
-        txtCodigo = new com.cdtm.erp.util.Campo().mayusculas(3);
-        txtCodigo.setName("txtCodigo");
-        lblEtNombre = etiquetaObligatoria("Nombre de la sede", true);
-        txtNombre = new javax.swing.JTextField();
-        txtNombre.setName("txtNombre");
-        lblEtDireccion = etiquetaObligatoria("Dirección", true);
-        txtDireccion = new javax.swing.JTextField();
-        txtDireccion.setName("txtDireccion");
-        lblEtContacto = etiquetaObligatoria("Contacto", true);
-        txtContacto = new com.cdtm.erp.util.Campo().digitos(9);
-        txtContacto.setName("txtContacto");
-        lblEtCentro = etiquetaObligatoria("Centro de costo", true);
-        cmbCentro = new javax.swing.JComboBox<>();
-        cmbCentro.setName("cmbCentro");
-        lblEtEstado = etiquetaObligatoria("Estado", true);
-        cmbEstado = new javax.swing.JComboBox<>();
-        cmbEstado.setName("cmbEstado");
-        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Activa", "Inactiva" }));
-        btnGuardar = Tema.botonRelleno("Guardar sede", Tema.VERDE);
-        btnGuardar.setName("btnGuardar");
-        btnGuardar.addActionListener(this::btnGuardarActionPerformed);
-        btnCancelar = Tema.botonContorno("Cancelar", Tema.VERDE);
-        btnCancelar.setName("btnCancelar");
-        btnCancelar.addActionListener(this::btnCancelarActionPerformed);
+        norte.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 0, 0, 0));
+        norte.setOpaque(false);
+        norte.setLayout(new java.awt.BorderLayout());
 
-        // ---- tarjeta de datos
-        pnlTarjetaDatos = new Tema.Tarjeta(new java.awt.GridBagLayout());
-        pnlTarjetaDatos.setName("tarjetaDatos");
-        pnlTarjetaDatos.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
-        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
-        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        g.anchor = java.awt.GridBagConstraints.NORTHWEST;
-        g.gridx = 0;
-        g.gridy = 0;
-        g.gridwidth = 3;
-        g.weightx = 1;
-        g.insets = new java.awt.Insets(0, 0, 10, 0);
-        pnlTarjetaDatos.add(lblHDatos, g);
-        g.gridwidth = 1;
-        double[] pesos = {0.8, 1.3, 1.7};
-        javax.swing.JLabel[] et1 = {lblEtCodigo, lblEtNombre, lblEtDireccion};
-        javax.swing.JComponent[] cp1 = {txtCodigo, txtNombre, txtDireccion};
-        javax.swing.JLabel[] et2 = {lblEtContacto, lblEtCentro, lblEtEstado};
-        javax.swing.JComponent[] cp2 = {txtContacto, cmbCentro, cmbEstado};
-        for (int i = 0; i < 3; i++) {
-            g.weightx = pesos[i];
-            g.insets = new java.awt.Insets(0, 0, 8, i == 2 ? 0 : 14);
-            g.gridx = i;
-            g.gridy = 1;
-            pnlTarjetaDatos.add(campo(et1[i], cp1[i]), g);
-            g.gridy = 2;
-            pnlTarjetaDatos.add(campo(et2[i], cp2[i]), g);
-        }
-        g.gridx = 0;
-        g.gridy = 3;
-        g.gridwidth = 3;
-        g.weightx = 1;
-        g.insets = new java.awt.Insets(6, 0, 0, 0);
-        pnlTarjetaDatos.add(filaBotones(btnGuardar, btnCancelar), g);
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(31, 42, 34));
+        lblTitulo.setText("Gestión de Sedes y Centros de Costo");
+        lblTitulo.setIconTextGap(12);
+        lblTitulo.setName("lblTitulo"); // NOI18N
+        norte.add(lblTitulo, java.awt.BorderLayout.CENTER);
 
-        // ---- tarjeta de resumen del contrato vigente
-        lblHResumen = Tema.tituloSeccion("Contrato de alquiler");
-        lblEtCostoV = Tema.etiqueta("Costo de alquiler vigente");
-        lblEtCostoV.setName("lblEtCostoV");
-        lblGrandeCosto = new javax.swing.JLabel("—");
-        lblGrandeCosto.setName("lblGrandeCosto");
-        lblGrandeCosto.setFont(Estilo.negrita(20));
-        lblGrandeCosto.setForeground(Tema.VERDE);
-        lblEtVig = Tema.etiqueta("Vigencia del contrato");
-        lblEtVig.setName("lblEtVig");
-        lblNegVigencia = new javax.swing.JLabel("—");
-        lblNegVigencia.setName("lblNegVigencia");
-        lblNegVigencia.setForeground(Tema.TEXTO);
-        btnVerContrato = Tema.botonContorno("Ver contrato", Tema.DORADO_OSC);
-        btnVerContrato.setName("btnVerContrato");
-        btnVerContrato.addActionListener(this::btnVerContratoActionPerformed);
+        pnlContenido.add(norte, java.awt.BorderLayout.NORTH);
 
-        pnlTarjetaResumen = new Tema.Tarjeta(new java.awt.GridBagLayout());
-        pnlTarjetaResumen.setName("tarjetaResumen");
-        pnlTarjetaResumen.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
-        pnlTarjetaResumen.setPreferredSize(new java.awt.Dimension(350, 200));
-        java.awt.GridBagConstraints r = new java.awt.GridBagConstraints();
-        r.gridx = 0;
-        r.weightx = 1;
-        r.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        r.anchor = java.awt.GridBagConstraints.NORTHWEST;
-        r.gridy = 0;
-        r.insets = new java.awt.Insets(0, 0, 12, 0);
-        pnlTarjetaResumen.add(lblHResumen, r);
-        r.gridy = 1;
-        r.insets = new java.awt.Insets(0, 0, 2, 0);
-        pnlTarjetaResumen.add(lblEtCostoV, r);
-        r.gridy = 2;
-        r.insets = new java.awt.Insets(0, 0, 10, 0);
-        pnlTarjetaResumen.add(lblGrandeCosto, r);
-        r.gridy = 3;
-        r.insets = new java.awt.Insets(0, 0, 2, 0);
-        pnlTarjetaResumen.add(lblEtVig, r);
-        r.gridy = 4;
-        r.insets = new java.awt.Insets(0, 0, 8, 0);
-        pnlTarjetaResumen.add(lblNegVigencia, r);
-        r.gridy = 5;
-        r.weighty = 1;
-        r.fill = java.awt.GridBagConstraints.NONE;
-        r.anchor = java.awt.GridBagConstraints.SOUTHWEST;
-        r.insets = new java.awt.Insets(0, 0, 0, 0);
-        pnlTarjetaResumen.add(btnVerContrato, r);
-
-        // ---- tarjeta de la tabla de sedes
-        lblHTabla = Tema.tituloSeccion("Sedes registradas");
-        btnFiltros = Tema.botonContorno("Filtros", Tema.VERDE);
-        btnFiltros.setName("btnFiltros");
-        btnFiltros.addActionListener(this::btnFiltrosActionPerformed);
-        txtBuscar = new javax.swing.JTextField();
-        txtBuscar.setName("txtBuscar");
-        txtBuscar.setToolTipText("Busca por código, nombre o dirección mientras escribes");
-        txtBuscar.setPreferredSize(new java.awt.Dimension(260, 36));
-        tblSedes = new javax.swing.JTable();
-        tblSedes.setName("tblSedes");
-        scrSedes = new javax.swing.JScrollPane(tblSedes);
-        scrSedes.setPreferredSize(new java.awt.Dimension(400, 300));
-        btnNuevo = Tema.botonRelleno("+ Nuevo", Tema.VERDE);
-        btnNuevo.setName("btnNuevo");
-        btnNuevo.addActionListener(this::btnNuevoActionPerformed);
-        btnModificar = Tema.botonContorno("Modificar", Tema.VERDE);
-        btnModificar.setName("btnModificar");
-        btnModificar.addActionListener(this::btnModificarActionPerformed);
-        btnDesactivar = Tema.botonContorno("Desactivar", Tema.TEXTO_CORAL);
-        btnDesactivar.setName("btnDesactivar");
-        btnDesactivar.addActionListener(this::btnDesactivarActionPerformed);
-        btnExportar = Tema.botonContorno("Exportar a Excel", Tema.DORADO_OSC);
-        btnExportar.setName("btnExportar");
-        btnExportar.addActionListener(this::btnExportarActionPerformed);
-        lblNegTotal = new Tema.PildoraLabel("Total de alquileres activos: S/ 0.00 / mes", Tema.MENTA, Tema.VERDE);
-
-        javax.swing.JPanel herramientas = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
-        herramientas.setOpaque(false);
-        herramientas.add(txtBuscar);
-        herramientas.add(btnFiltros);
-        pnlTarjetaTabla = tarjetaTabla(lblHTabla, herramientas, scrSedes,
-                filaBotones(btnNuevo, btnModificar, btnDesactivar, btnExportar), lblNegTotal);
-
-        // ---- composición de la pestaña
-        javax.swing.JPanel arriba = new javax.swing.JPanel(new java.awt.BorderLayout(14, 0));
-        arriba.setOpaque(false);
-        arriba.add(pnlTarjetaDatos, java.awt.BorderLayout.CENTER);
-        arriba.add(pnlTarjetaResumen, java.awt.BorderLayout.EAST);
-        pnlTabSedes = new javax.swing.JPanel(new java.awt.BorderLayout(0, 14));
-        pnlTabSedes.setName("pnlTabSedes");
+        pnlTabSedes.setName("pnlTabSedes"); // NOI18N
         pnlTabSedes.setOpaque(false);
+        pnlTabSedes.setLayout(new java.awt.BorderLayout(0, 14));
+
+        arriba.setOpaque(false);
+        arriba.setLayout(new java.awt.BorderLayout(14, 0));
+
+        pnlTarjetaDatos.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
+        pnlTarjetaDatos.setName("tarjetaDatos"); // NOI18N
+        pnlTarjetaDatos.setLayout(new java.awt.GridBagLayout());
+
+        lblHDatos.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHDatos.setForeground(new java.awt.Color(31, 42, 34));
+        lblHDatos.setText("Datos de la sede");
+        lblHDatos.setIconTextGap(10);
+        lblHDatos.setName("lblNegSeccion"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.gridwidth = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 10, 0);
+        pnlTarjetaDatos.add(lblHDatos, gridBagConstraints);
+
+        colCodigo.setOpaque(false);
+        colCodigo.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtCodigo.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCodigo.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCodigo.setText("<html>Código de sede <font color=\"#B23A33\">*</font></html>");
+        lblEtCodigo.setName("lblEtTema"); // NOI18N
+        colCodigo.add(lblEtCodigo, java.awt.BorderLayout.NORTH);
+
+        txtCodigo.setName("txtCodigo"); // NOI18N
+        txtCodigo.setPreferredSize(new java.awt.Dimension(60, 36));
+        colCodigo.add(txtCodigo, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 0.8;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 14);
+        pnlTarjetaDatos.add(colCodigo, gridBagConstraints);
+
+        colNombre.setOpaque(false);
+        colNombre.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtNombre.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtNombre.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtNombre.setText("<html>Nombre de la sede <font color=\"#B23A33\">*</font></html>");
+        lblEtNombre.setName("lblEtTema"); // NOI18N
+        colNombre.add(lblEtNombre, java.awt.BorderLayout.NORTH);
+
+        txtNombre.setName("txtNombre"); // NOI18N
+        txtNombre.setPreferredSize(new java.awt.Dimension(60, 36));
+        colNombre.add(txtNombre, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.3;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 14);
+        pnlTarjetaDatos.add(colNombre, gridBagConstraints);
+
+        colDireccion.setOpaque(false);
+        colDireccion.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtDireccion.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtDireccion.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtDireccion.setText("<html>Dirección <font color=\"#B23A33\">*</font></html>");
+        lblEtDireccion.setName("lblEtTema"); // NOI18N
+        colDireccion.add(lblEtDireccion, java.awt.BorderLayout.NORTH);
+
+        txtDireccion.setName("txtDireccion"); // NOI18N
+        txtDireccion.setPreferredSize(new java.awt.Dimension(60, 36));
+        colDireccion.add(txtDireccion, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.7;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlTarjetaDatos.add(colDireccion, gridBagConstraints);
+
+        colContacto.setOpaque(false);
+        colContacto.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtContacto.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtContacto.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtContacto.setText("<html>Contacto <font color=\"#B23A33\">*</font></html>");
+        lblEtContacto.setName("lblEtTema"); // NOI18N
+        colContacto.add(lblEtContacto, java.awt.BorderLayout.NORTH);
+
+        txtContacto.setName("txtContacto"); // NOI18N
+        txtContacto.setPreferredSize(new java.awt.Dimension(60, 36));
+        colContacto.add(txtContacto, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 0.8;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 14);
+        pnlTarjetaDatos.add(colContacto, gridBagConstraints);
+
+        colCentro.setOpaque(false);
+        colCentro.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtCentro.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCentro.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCentro.setText("<html>Centro de costo <font color=\"#B23A33\">*</font></html>");
+        lblEtCentro.setName("lblEtTema"); // NOI18N
+        colCentro.add(lblEtCentro, java.awt.BorderLayout.NORTH);
+
+        cmbCentro.setName("cmbCentro"); // NOI18N
+        cmbCentro.setPreferredSize(new java.awt.Dimension(60, 36));
+        colCentro.add(cmbCentro, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.3;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 14);
+        pnlTarjetaDatos.add(colCentro, gridBagConstraints);
+
+        colEstado.setOpaque(false);
+        colEstado.setLayout(new java.awt.BorderLayout(0, 4));
+
+        lblEtEstado.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtEstado.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtEstado.setText("<html>Estado <font color=\"#B23A33\">*</font></html>");
+        lblEtEstado.setName("lblEtTema"); // NOI18N
+        colEstado.add(lblEtEstado, java.awt.BorderLayout.NORTH);
+
+        cmbEstado.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Activa", "Inactiva" }));
+        cmbEstado.setName("cmbEstado"); // NOI18N
+        cmbEstado.setPreferredSize(new java.awt.Dimension(60, 36));
+        colEstado.add(cmbEstado, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.7;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlTarjetaDatos.add(colEstado, gridBagConstraints);
+
+        filaBotonesDatos.setOpaque(false);
+        filaBotonesDatos.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        btnGuardar.setBackground(new java.awt.Color(27, 101, 53));
+        btnGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnGuardar.setText("Guardar sede");
+        btnGuardar.setName("btnGuardar"); // NOI18N
+        btnGuardar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGuardarActionPerformed(evt);
+            }
+        });
+        filaBotonesDatos.add(btnGuardar);
+
+        btnCancelar.setBackground(new java.awt.Color(250, 249, 245));
+        btnCancelar.setForeground(new java.awt.Color(27, 101, 53));
+        btnCancelar.setText("Cancelar");
+        btnCancelar.setName("btnCancelar"); // NOI18N
+        btnCancelar.setOpaque(false);
+        btnCancelar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCancelarActionPerformed(evt);
+            }
+        });
+        filaBotonesDatos.add(btnCancelar);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.gridwidth = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(6, 0, 0, 0);
+        pnlTarjetaDatos.add(filaBotonesDatos, gridBagConstraints);
+
+        arriba.add(pnlTarjetaDatos, java.awt.BorderLayout.CENTER);
+
+        pnlTarjetaResumen.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
+        pnlTarjetaResumen.setName("tarjetaResumen"); // NOI18N
+        pnlTarjetaResumen.setPreferredSize(new java.awt.Dimension(350, 200));
+        pnlTarjetaResumen.setLayout(new java.awt.GridBagLayout());
+
+        lblHResumen.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHResumen.setForeground(new java.awt.Color(31, 42, 34));
+        lblHResumen.setText("Contrato de alquiler");
+        lblHResumen.setIconTextGap(10);
+        lblHResumen.setName("lblNegSeccion"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 12, 0);
+        pnlTarjetaResumen.add(lblHResumen, gridBagConstraints);
+
+        lblEtCostoV.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCostoV.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCostoV.setText("Costo de alquiler vigente");
+        lblEtCostoV.setName("lblEtCostoV"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 2, 0);
+        pnlTarjetaResumen.add(lblEtCostoV, gridBagConstraints);
+
+        lblGrandeCosto.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
+        lblGrandeCosto.setForeground(new java.awt.Color(27, 101, 53));
+        lblGrandeCosto.setText("—");
+        lblGrandeCosto.setName("lblGrandeCosto"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 10, 0);
+        pnlTarjetaResumen.add(lblGrandeCosto, gridBagConstraints);
+
+        lblEtVig.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtVig.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtVig.setText("Vigencia del contrato");
+        lblEtVig.setName("lblEtVig"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 2, 0);
+        pnlTarjetaResumen.add(lblEtVig, gridBagConstraints);
+
+        lblNegVigencia.setForeground(new java.awt.Color(31, 42, 34));
+        lblNegVigencia.setText("—");
+        lblNegVigencia.setName("lblNegVigencia"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 4;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.NORTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 8, 0);
+        pnlTarjetaResumen.add(lblNegVigencia, gridBagConstraints);
+
+        btnVerContrato.setBackground(new java.awt.Color(250, 249, 245));
+        btnVerContrato.setForeground(new java.awt.Color(143, 106, 28));
+        btnVerContrato.setText("Ver contrato");
+        btnVerContrato.setName("btnVerContrato"); // NOI18N
+        btnVerContrato.setOpaque(false);
+        btnVerContrato.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnVerContratoActionPerformed(evt);
+            }
+        });
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 5;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.SOUTHWEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.weighty = 1.0;
+        pnlTarjetaResumen.add(btnVerContrato, gridBagConstraints);
+
+        arriba.add(pnlTarjetaResumen, java.awt.BorderLayout.EAST);
+
         pnlTabSedes.add(arriba, java.awt.BorderLayout.NORTH);
+
+        pnlTarjetaTabla.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 14, 18));
+        pnlTarjetaTabla.setName("tarjetaTabla"); // NOI18N
+        pnlTarjetaTabla.setLayout(new java.awt.BorderLayout(0, 10));
+
+        cabTabla.setOpaque(false);
+        cabTabla.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblHTabla.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblHTabla.setForeground(new java.awt.Color(31, 42, 34));
+        lblHTabla.setText("Sedes registradas");
+        lblHTabla.setIconTextGap(10);
+        lblHTabla.setName("lblNegSeccion"); // NOI18N
+        cabTabla.add(lblHTabla, java.awt.BorderLayout.WEST);
+
+        herramientas.setOpaque(false);
+        herramientas.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 0));
+
+        txtBuscar.setToolTipText("Busca por código, nombre o dirección mientras escribes");
+        txtBuscar.setName("txtBuscar"); // NOI18N
+        txtBuscar.setPreferredSize(new java.awt.Dimension(260, 36));
+        herramientas.add(txtBuscar);
+
+        btnFiltros.setBackground(new java.awt.Color(250, 249, 245));
+        btnFiltros.setForeground(new java.awt.Color(27, 101, 53));
+        btnFiltros.setText("Filtros");
+        btnFiltros.setName("btnFiltros"); // NOI18N
+        btnFiltros.setOpaque(false);
+        btnFiltros.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFiltrosActionPerformed(evt);
+            }
+        });
+        herramientas.add(btnFiltros);
+
+        cabTabla.add(herramientas, java.awt.BorderLayout.EAST);
+
+        pnlTarjetaTabla.add(cabTabla, java.awt.BorderLayout.NORTH);
+
+        scrSedes.setPreferredSize(new java.awt.Dimension(400, 300));
+
+        tblSedes.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Código", "Sede", "Centro de costo", "Dirección", "Contacto", "Costo de alquiler", "Estado", "Acciones"
+            }
+        ));
+        tblSedes.setName("tblSedes"); // NOI18N
+        scrSedes.setViewportView(tblSedes);
+
+        pnlTarjetaTabla.add(scrSedes, java.awt.BorderLayout.CENTER);
+
+        pieTabla.setOpaque(false);
+        pieTabla.setLayout(new java.awt.BorderLayout(10, 0));
+
+        filaBotonesTabla.setOpaque(false);
+        filaBotonesTabla.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        btnNuevo.setBackground(new java.awt.Color(27, 101, 53));
+        btnNuevo.setForeground(new java.awt.Color(255, 255, 255));
+        btnNuevo.setText("+ Nuevo");
+        btnNuevo.setName("btnNuevo"); // NOI18N
+        btnNuevo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNuevoActionPerformed(evt);
+            }
+        });
+        filaBotonesTabla.add(btnNuevo);
+
+        btnModificar.setBackground(new java.awt.Color(250, 249, 245));
+        btnModificar.setForeground(new java.awt.Color(27, 101, 53));
+        btnModificar.setText("Modificar");
+        btnModificar.setName("btnModificar"); // NOI18N
+        btnModificar.setOpaque(false);
+        btnModificar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnModificarActionPerformed(evt);
+            }
+        });
+        filaBotonesTabla.add(btnModificar);
+
+        btnDesactivar.setBackground(new java.awt.Color(250, 249, 245));
+        btnDesactivar.setForeground(new java.awt.Color(178, 58, 51));
+        btnDesactivar.setText("Desactivar");
+        btnDesactivar.setName("btnDesactivar"); // NOI18N
+        btnDesactivar.setOpaque(false);
+        btnDesactivar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDesactivarActionPerformed(evt);
+            }
+        });
+        filaBotonesTabla.add(btnDesactivar);
+
+        btnExportar.setBackground(new java.awt.Color(250, 249, 245));
+        btnExportar.setForeground(new java.awt.Color(143, 106, 28));
+        btnExportar.setText("Exportar a Excel");
+        btnExportar.setName("btnExportar"); // NOI18N
+        btnExportar.setOpaque(false);
+        btnExportar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnExportarActionPerformed(evt);
+            }
+        });
+        filaBotonesTabla.add(btnExportar);
+
+        pieTabla.add(filaBotonesTabla, java.awt.BorderLayout.WEST);
+
+        lblNegTotal.setForeground(new java.awt.Color(27, 101, 53));
+        lblNegTotal.setText("Total de alquileres activos: S/ 0.00 / mes");
+        lblNegTotal.setFondo(new java.awt.Color(227, 239, 231));
+        pieTabla.add(lblNegTotal, java.awt.BorderLayout.EAST);
+
+        pnlTarjetaTabla.add(pieTabla, java.awt.BorderLayout.SOUTH);
+
         pnlTabSedes.add(pnlTarjetaTabla, java.awt.BorderLayout.CENTER);
-    }
+
+        pnlContenido.add(pnlTabSedes, java.awt.BorderLayout.CENTER);
+
+        fondo.add(pnlContenido, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
 
     // ------------------------------------------------------------------ pestaña Contratos de Alquiler
 
@@ -1231,8 +1588,7 @@ public class Sedes extends javax.swing.JFrame {
         limpiarCentro();
     }
 
-    // Componentes de la interfaz
-    private javax.swing.JButton btnCancelar;
+    // Componentes de las pestañas Contratos y Centros de Costo, que se arman en código.
     private javax.swing.JButton btnCCancelar;
     private javax.swing.JButton btnCcCancelar;
     private javax.swing.JButton btnCcEliminar;
@@ -1245,6 +1601,48 @@ public class Sedes extends javax.swing.JFrame {
     private javax.swing.JButton btnCGuardar;
     private javax.swing.JButton btnCModificar;
     private javax.swing.JButton btnCRescindir;
+    private javax.swing.JComboBox<String> cmbCcEstado;
+    private javax.swing.JComboBox<Opcion> cmbCFiltro;
+    private javax.swing.JComboBox<Opcion> cmbCSede;
+    private javax.swing.JLabel lblEtCArrendador;
+    private javax.swing.JLabel lblEtCcCodigo;
+    private javax.swing.JLabel lblEtCcDesc;
+    private javax.swing.JLabel lblEtCcEstado;
+    private javax.swing.JLabel lblEtCcNombre;
+    private javax.swing.JLabel lblEtCFin;
+    private javax.swing.JLabel lblEtCInicio;
+    private javax.swing.JLabel lblEtCMonto;
+    private javax.swing.JLabel lblEtCObs;
+    private javax.swing.JLabel lblEtCSede;
+    private javax.swing.JLabel lblHCcForm;
+    private javax.swing.JLabel lblHCcTabla;
+    private javax.swing.JLabel lblHCForm;
+    private javax.swing.JLabel lblHCTabla;
+    private javax.swing.JLabel lblNegCcResumen;
+    private javax.swing.JLabel lblNegCResumen;
+    private javax.swing.JPanel pnlTabCentros;
+    private javax.swing.JPanel pnlTabContratos;
+    private javax.swing.JPanel pnlTarjetaCcForm;
+    private javax.swing.JPanel pnlTarjetaCcTabla;
+    private javax.swing.JPanel pnlTarjetaCForm;
+    private javax.swing.JPanel pnlTarjetaCTabla;
+    private javax.swing.JScrollPane scrCentros;
+    private javax.swing.JScrollPane scrContratos;
+    private Tema.Pestanas tabs;
+    private javax.swing.JTable tblCentros;
+    private javax.swing.JTable tblContratos;
+    private javax.swing.JTextField txtCArrendador;
+    private javax.swing.JTextField txtCcCodigo;
+    private javax.swing.JTextField txtCcDescripcion;
+    private javax.swing.JTextField txtCcNombre;
+    private javax.swing.JFormattedTextField txtCFin;
+    private javax.swing.JFormattedTextField txtCInicio;
+    private javax.swing.JTextField txtCMonto;
+    private javax.swing.JTextField txtCObs;
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel arriba;
+    private javax.swing.JButton btnCancelar;
     private javax.swing.JButton btnDesactivar;
     private javax.swing.JButton btnExportar;
     private javax.swing.JButton btnFiltros;
@@ -1254,75 +1652,51 @@ public class Sedes extends javax.swing.JFrame {
     private javax.swing.JButton btnNuevo;
     private javax.swing.JButton btnSalir;
     private javax.swing.JButton btnVerContrato;
-    private javax.swing.JComboBox<String> cmbCcEstado;
-    private javax.swing.JComboBox<Opcion> cmbCentro;
-    private javax.swing.JComboBox<Opcion> cmbCFiltro;
-    private javax.swing.JComboBox<Opcion> cmbCSede;
+    private javax.swing.JPanel cabTabla;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbCentro;
     private javax.swing.JComboBox<String> cmbEstado;
+    private javax.swing.JPanel colCentro;
+    private javax.swing.JPanel colCodigo;
+    private javax.swing.JPanel colContacto;
+    private javax.swing.JPanel colDireccion;
+    private javax.swing.JPanel colEstado;
+    private javax.swing.JPanel colNombre;
+    private javax.swing.JPanel filaBotonesDatos;
+    private javax.swing.JPanel filaBotonesTabla;
     private javax.swing.JPanel fondo;
-    private javax.swing.JLabel lblEtCArrendador;
-    private javax.swing.JLabel lblEtCcCodigo;
-    private javax.swing.JLabel lblEtCcDesc;
-    private javax.swing.JLabel lblEtCcEstado;
-    private javax.swing.JLabel lblEtCcNombre;
+    private javax.swing.JPanel herramientas;
     private javax.swing.JLabel lblEtCentro;
-    private javax.swing.JLabel lblEtCFin;
-    private javax.swing.JLabel lblEtCInicio;
-    private javax.swing.JLabel lblEtCMonto;
-    private javax.swing.JLabel lblEtCObs;
     private javax.swing.JLabel lblEtCodigo;
     private javax.swing.JLabel lblEtContacto;
     private javax.swing.JLabel lblEtCostoV;
-    private javax.swing.JLabel lblEtCSede;
     private javax.swing.JLabel lblEtDireccion;
     private javax.swing.JLabel lblEtEstado;
     private javax.swing.JLabel lblEtNombre;
     private javax.swing.JLabel lblEtVig;
     private javax.swing.JLabel lblGrandeCosto;
-    private javax.swing.JLabel lblHCcForm;
-    private javax.swing.JLabel lblHCcTabla;
-    private javax.swing.JLabel lblHCForm;
-    private javax.swing.JLabel lblHCTabla;
     private javax.swing.JLabel lblHDatos;
     private javax.swing.JLabel lblHResumen;
     private javax.swing.JLabel lblHTabla;
     private javax.swing.JLabel lblLogo;
-    private javax.swing.JLabel lblNegCcResumen;
-    private javax.swing.JLabel lblNegCResumen;
-    private javax.swing.JLabel lblNegTotal;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblNegTotal;
     private javax.swing.JLabel lblNegVigencia;
     private javax.swing.JLabel lblTitulo;
     private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel norte;
+    private javax.swing.JPanel pieTabla;
     private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCabeceraDer;
     private javax.swing.JPanel pnlContenido;
-    private javax.swing.JPanel pnlTabCentros;
-    private javax.swing.JPanel pnlTabContratos;
     private javax.swing.JPanel pnlTabSedes;
-    private javax.swing.JPanel pnlTarjetaCcForm;
-    private javax.swing.JPanel pnlTarjetaCcTabla;
-    private javax.swing.JPanel pnlTarjetaCForm;
-    private javax.swing.JPanel pnlTarjetaCTabla;
-    private javax.swing.JPanel pnlTarjetaDatos;
-    private javax.swing.JPanel pnlTarjetaResumen;
-    private javax.swing.JPanel pnlTarjetaTabla;
-    private javax.swing.JScrollPane scrCentros;
-    private javax.swing.JScrollPane scrContratos;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlTarjetaDatos;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlTarjetaResumen;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlTarjetaTabla;
     private javax.swing.JScrollPane scrSedes;
-    private Tema.Pestanas tabs;
-    private javax.swing.JTable tblCentros;
-    private javax.swing.JTable tblContratos;
     private javax.swing.JTable tblSedes;
     private javax.swing.JTextField txtBuscar;
-    private javax.swing.JTextField txtCArrendador;
-    private javax.swing.JTextField txtCcCodigo;
-    private javax.swing.JTextField txtCcDescripcion;
-    private javax.swing.JTextField txtCcNombre;
-    private javax.swing.JFormattedTextField txtCFin;
-    private javax.swing.JFormattedTextField txtCInicio;
-    private javax.swing.JTextField txtCMonto;
-    private javax.swing.JTextField txtCObs;
-    private javax.swing.JTextField txtCodigo;
-    private javax.swing.JTextField txtContacto;
+    private com.cdtm.erp.util.Campo txtCodigo;
+    private com.cdtm.erp.util.Campo txtContacto;
     private javax.swing.JTextField txtDireccion;
     private javax.swing.JTextField txtNombre;
+    // End of variables declaration//GEN-END:variables
 }

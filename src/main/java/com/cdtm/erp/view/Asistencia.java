@@ -78,35 +78,14 @@ public class Asistencia extends JFrame {
 
     private static final DateTimeFormatter FMT_HORA = DateTimeFormatter.ofPattern("HH:mm");
 
-    // Cabecera común
-    private final JLabel lblLogo = new JLabel();
-    private final JLabel lblUsuario = new JLabel();
-    private final JButton btnMenu = crearBotonContorno("\u2190 Men\u00fa", Tema.VERDE);
-    private final JButton btnSalir = crearBotonContorno("Salir", Tema.VERDE);
 
     // Tarjeta única: lector USB (teclado + Enter), código / DNI / PIN escrito o cámara QR; marca Presente al instante
-    private final CampoEscaner txtEscaner = new CampoEscaner();
-    private final JButton btnCamara = crearBotonRelleno("C\u00e1mara QR", Tema.VERDE);
-    private final JButton btnMarcar = crearBotonContorno("Marcar", Tema.VERDE);
-    private final JCheckBox chkNotificar = new JCheckBox("Notificar asistencia/falta al apoderado");
     private final Tema.PildoraLabel lblConfirmacion = new Tema.PildoraLabel(" ", Tema.MENTA, Tema.VERDE);
     private final CardLayout cartasEscaner = new CardLayout();
     private final JPanel filaTituloEscaner = new JPanel(cartasEscaner);
     private final Timer tmrConfirmacion = new Timer(3500, e -> cartasEscaner.show(filaTituloEscaner, "titulo"));
 
-    // Filtros superiores
-    private final JComboBox<Opcion> cmbSede = new JComboBox<>();
-    private final CampoFecha txtFecha = new CampoFecha();
-    private final JButton btnDiaAnt = crearBotonContorno("<", Tema.VERDE);
-    private final JButton btnHoy = crearBotonContorno("Hoy", Tema.VERDE);
-    private final JButton btnDiaSig = crearBotonContorno(">", Tema.VERDE);
-    private final JComboBox<Opcion> cmbHorario = new JComboBox<>();
 
-    // Pago de campo (solo visible en la pestaña de alumnos)
-    private final Tema.Tarjeta pnlPagoCampo = new Tema.Tarjeta(new FlowLayout(FlowLayout.LEFT, 10, 0));
-    private final Campo txtPagoCampo = new Campo("5.0").decimal();
-    private final JButton btnAplicarCampo = crearBotonContorno("Aplicar tarifa", Tema.VERDE);
-    private final JLabel lblResumenCampo = new JLabel("Recaudado campo hoy: S/ 0.00");
 
     // Pestañas (píldora deslizante) y tablas
     private final Tema.Pestanas tabs = new Tema.Pestanas();
@@ -118,17 +97,6 @@ public class Asistencia extends JFrame {
     private final ModeloAsistencia modProfesores = new ModeloAsistencia(false);
     private final JTable tblProfesores = crearTablaAsistencia(modProfesores);
 
-    // Botones de estado y pie
-    private final JButton btnPresente = crearBotonRelleno("Presente (F2)", Tema.VERDE);
-    private final JButton btnTardanza = crearBotonRelleno("Tardanza (F3)", Tema.DORADO);
-    private final JButton btnFalta = crearBotonRelleno("Falta (F4)", Tema.TEXTO_CORAL);
-    private final JButton btnPermiso = crearBotonRelleno("Permiso (F5)", Tema.TEXTO_AZUL);
-    private final JButton btnSalida = crearBotonContorno("Salida (F6)", Tema.VERDE);
-    private final JButton btnGuardar = crearBotonRelleno("Guardar Asistencia", Tema.VERDE_OSC);
-    private final JButton btnExcel = crearBotonContorno("Exportar a Excel", Tema.DORADO_OSC);
-    private final JLabel lblNota = new JLabel("Listo para registrar asistencias.");
-    private final Tema.PildoraLabel lblContadores = new Tema.PildoraLabel(
-            "Presentes: 0  \u00b7  Tardanzas: 0  \u00b7  Faltas: 0  \u00b7  Permisos: 0", Tema.MENTA, Tema.VERDE);
 
     private boolean cargando = false;
     private boolean cambiosPendientes = false;
@@ -136,7 +104,6 @@ public class Asistencia extends JFrame {
 
     /** Fondo de las filas que llegaron desde el celular. */
     private static final Color VERDE_ESCANER = new Color(0xC8EBD0);
-    private final JButton btnCelular = crearBotonContorno("Esc\u00e1ner celular (QR)", Tema.VERDE);
     private final JLabel lblEscuchando = new JLabel("Escuchando lecturas del celular...", javax.swing.SwingConstants.CENTER);
     private final Timer tmrCelular = new Timer(2500, e -> consultarLecturasCelular());
     private String tokenCelular = "";
@@ -146,18 +113,57 @@ public class Asistencia extends JFrame {
     private boolean recargaPendiente;
 
     private static final String SOLO_LECTURA = "Solo lectura: fuera del d\u00eda y horario de entrenamiento";
-    private final JComboBox<String> cmbModo = new JComboBox<>(new String[] {
-        "En curso ahora (seg\u00fan hora actual)", "Ver todos (solo consulta)"});
-    private final Tema.PildoraLabel lblSoloLectura = new Tema.PildoraLabel(SOLO_LECTURA, Tema.CORAL, Tema.TEXTO_CORAL);
     /** Turnos abiertos la ultima vez que se pinto: si cambian con la hora, se recargan los filtros. */
     private String turnosAbiertos = "";
     private final java.util.Set<String> horariosConPendientes = new java.util.HashSet<>();
     private final Timer tmrVentana = new Timer(30000, e -> revisarVentana());
 
     public Asistencia() {
-        super("ERP \u00b7 Consorcio Deportivo Madrid Trujillo \u2014 Gesti\u00f3n de Asistencia");
+        initComponents();
+        // Detalles que el diseñador no puede representar: iconos SVG generados, el borde del escáner,
+        // los filtros de escritura y los bloques que dependen del permiso o del CardLayout.
+        lblLogo.setIcon(Estilo.logo(40));
+        lblTitulo.setIcon(Tema.icono("asistencia", 26, Tema.VERDE));
+        btnCamara.setIcon(Tema.icono("camara", 18, Color.WHITE));
+        txtPagoCampo.decimal();
         txtFecha.setFecha(LocalDate.now());
-        construirInterfaz();
+
+        // La cápsula de confirmación reemplaza unos segundos al título, sin mover nada de lugar.
+        filaTituloEscaner.setOpaque(false);
+        filaTituloEscaner.add(Tema.tituloSeccion("Marcación de Asistencia"), "titulo");
+        filaTituloEscaner.add(lblConfirmacion, "confirmacion");
+        cartasEscaner.show(filaTituloEscaner, "titulo");
+        tmrConfirmacion.setRepeats(false);
+        pnlEscaner.add(filaTituloEscaner, BorderLayout.NORTH);
+
+        // Sin permiso de administración no se cambia la tarifa: sólo queda el recaudado del día.
+        if (!administra) {
+            for (JComponent c : new JComponent[] {lblEtTarifa, txtPagoCampo, btnAplicarCampo, lblSepCampo}) {
+                pnlPagoCampo.remove(c);
+            }
+        }
+
+        // Las pestañas se arman aquí: el control de píldoras no es un JTabbedPane, el diseñador sólo
+        // puede mostrar una a la vez y la de Personal depende del permiso de quien entra.
+        tblAlumnos.setName("tblAlumnos");
+        tblProfesores.setName("tblProfesores");
+        tabs.addTab("Asistencia de Alumnos", crearTarjetaTabla("Registro de asistencia de alumnos",
+                Estilo.scroll(tblAlumnos, 160)));
+        if (administra) {
+            tabs.addTab("Asistencia de Personal", crearTarjetaTabla("Registro de asistencia del personal",
+                    Estilo.scroll(tblProfesores, 160)));
+        }
+        tabs.addChangeListener(e -> {
+            if (!cargando) {
+                actualizarVisibilidadPagoCampo();
+                actualizarContadores();
+            }
+        });
+        hoja.add(tabs, BorderLayout.CENTER);
+        // Tema.envolverEnScroll deja el viewport transparente; el diseñador sólo llega al JScrollPane.
+        scrHoja.getViewport().setOpaque(false);
+        scrHoja.getVerticalScrollBar().setUnitIncrement(16);
+
         Marco.instalar(this, btnMenu, btnSalir, lblLogo, lblUsuario, this::refrescar);
         // Marco.instalar aplica el estilo antiguo a todo el árbol: aquí se impone la paleta cálida.
         Tema.pulir(getContentPane());
@@ -169,6 +175,13 @@ public class Asistencia extends JFrame {
         setMinimumSize(new Dimension(1120, 700));
         setLocationRelativeTo(null);
         tmrVentana.start();
+    }
+
+    private JPanel crearTarjetaTabla(String titulo, JComponent tabla) {
+        JPanel card = new Tema.Tarjeta(new BorderLayout(0, 6));
+        card.add(Tema.barraSeccion(titulo, null), BorderLayout.NORTH);
+        card.add(tabla, BorderLayout.CENTER);
+        return card;
     }
 
     // =========================================================================
@@ -233,280 +246,668 @@ public class Asistencia extends JFrame {
     // CONSTRUCCIÓN DE LA INTERFAZ
     // =========================================================================
 
-    private void construirInterfaz() {
-        JPanel fondo = Tema.lienzo();
-        fondo.add(crearCabecera(), BorderLayout.NORTH);
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
 
-        JPanel cuerpo = new JPanel(new BorderLayout(0, 12));
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
+        lblLogo = new javax.swing.JLabel();
+        pnlCabeceraDer = new javax.swing.JPanel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        cuerpo = new javax.swing.JPanel();
+        barraSuperior = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        derechaSup = new javax.swing.JPanel();
+        pnlEscaner = new com.cdtm.erp.util.Tema.Tarjeta();
+        filaEscaner = new javax.swing.JPanel();
+        txtEscaner = new com.cdtm.erp.util.Tema.CampoEscaner();
+        botonesEscaner = new javax.swing.JPanel();
+        btnCamara = new javax.swing.JButton();
+        btnMarcar = new javax.swing.JButton();
+        btnCelular = new javax.swing.JButton();
+        chkNotificar = new javax.swing.JCheckBox();
+        scrHoja = new javax.swing.JScrollPane();
+        contenedor = new com.cdtm.erp.util.Tema.HojaScroll();
+        hoja = new javax.swing.JPanel();
+        norteHoja = new javax.swing.JPanel();
+        barFiltros = new com.cdtm.erp.util.Tema.Tarjeta();
+        izqFiltros = new javax.swing.JPanel();
+        lblEtSede = new javax.swing.JLabel();
+        cmbSede = new javax.swing.JComboBox<com.cdtm.erp.util.Opcion>();
+        lblEtFecha = new javax.swing.JLabel();
+        btnDiaAnt = new javax.swing.JButton();
+        txtFecha = new com.cdtm.erp.util.CampoFecha();
+        btnDiaSig = new javax.swing.JButton();
+        btnHoy = new javax.swing.JButton();
+        pnlHorario = new javax.swing.JPanel();
+        lblEtHorario = new javax.swing.JLabel();
+        cmbHorario = new javax.swing.JComboBox<com.cdtm.erp.util.Opcion>();
+        btnCargarFecha = new javax.swing.JButton();
+        pnlModo = new javax.swing.JPanel();
+        lblEtModo = new javax.swing.JLabel();
+        cmbModo = new javax.swing.JComboBox<>();
+        lblSoloLectura = new com.cdtm.erp.util.Tema.PildoraLabel();
+        pnlPagoCampo = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblEtTarifa = new javax.swing.JLabel();
+        txtPagoCampo = new com.cdtm.erp.util.Campo();
+        btnAplicarCampo = new javax.swing.JButton();
+        lblSepCampo = new javax.swing.JLabel();
+        lblResumenCampo = new javax.swing.JLabel();
+        panelInferior = new com.cdtm.erp.util.Tema.Tarjeta();
+        botonesEstado = new javax.swing.JPanel();
+        btnPresente = new javax.swing.JButton();
+        btnTardanza = new javax.swing.JButton();
+        btnFalta = new javax.swing.JButton();
+        btnPermiso = new javax.swing.JButton();
+        btnSalida = new javax.swing.JButton();
+        btnGuardar = new javax.swing.JButton();
+        btnExcel = new javax.swing.JButton();
+        estadoBar = new javax.swing.JPanel();
+        filaSup = new javax.swing.JPanel();
+        lblContadores = new com.cdtm.erp.util.Tema.PildoraLabel();
+        lblNota = new javax.swing.JLabel();
+        lblAtajos = new javax.swing.JLabel();
+
+        setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Gestión de Asistencia");
+
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setLayout(new java.awt.BorderLayout());
+
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
+
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_40.png"))); // NOI18N
+        pnlCabecera.add(lblLogo, java.awt.BorderLayout.WEST);
+
+        pnlCabeceraDer.setOpaque(false);
+        pnlCabeceraDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        pnlCabeceraDer.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setOpaque(false);
+        pnlCabeceraDer.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setOpaque(false);
+        pnlCabeceraDer.add(btnSalir);
+
+        pnlCabecera.add(pnlCabeceraDer, java.awt.BorderLayout.EAST);
+
+        fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
+
+        cuerpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 22, 0, 22));
         cuerpo.setOpaque(false);
-        cuerpo.setBorder(BorderFactory.createEmptyBorder(12, 22, 0, 22));
+        cuerpo.setLayout(new java.awt.BorderLayout(0, 12));
 
-        // Franja superior: título a la izquierda + Marcación Rápida a la derecha
-        cuerpo.add(crearBarraSuperior(), BorderLayout.NORTH);
+        barraSuperior.setOpaque(false);
+        barraSuperior.setLayout(new java.awt.BorderLayout(16, 0));
 
-        // Hoja transparente: cada bloque (filtros, tabla, acciones) es su propia tarjeta Bento
-        JPanel hoja = new JPanel(new BorderLayout(0, 12));
-        hoja.setOpaque(false);
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(31, 42, 34));
+        lblTitulo.setText("Gestión de Asistencia");
+        lblTitulo.setIconTextGap(12);
+        lblTitulo.setName("lblTituloTema"); // NOI18N
+        barraSuperior.add(lblTitulo, java.awt.BorderLayout.CENTER);
 
-        // Tarjeta de filtros (Sede, Fecha, Horario) + franja de Pago de campo
-        JPanel norteHoja = new JPanel(new BorderLayout(0, 10));
-        norteHoja.setOpaque(false);
-        norteHoja.add(crearBarraFiltros(), BorderLayout.NORTH);
-        norteHoja.add(crearBarraPagoCampo(), BorderLayout.SOUTH);
-        hoja.add(norteHoja, BorderLayout.NORTH);
+        derechaSup.setOpaque(false);
+        derechaSup.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
 
-        // Pestañas Asistencia de Alumnos / Asistencia de Personal (píldora deslizante)
-        tblAlumnos.setName("tblAlumnos");
-        tblProfesores.setName("tblProfesores");
-        tabs.addTab("Asistencia de Alumnos", crearTarjetaTabla("Registro de asistencia de alumnos",
-                Estilo.scroll(tblAlumnos, 160)));
-        if (administra) {
-            tabs.addTab("Asistencia de Personal", crearTarjetaTabla("Registro de asistencia del personal",
-                    Estilo.scroll(tblProfesores, 160)));
-        }
-        tabs.addChangeListener(e -> {
-            if (!cargando) {
-                actualizarVisibilidadPagoCampo();
-                actualizarContadores();
+        pnlEscaner.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        pnlEscaner.setLayout(new java.awt.BorderLayout(8, 6));
+
+        filaEscaner.setOpaque(false);
+        filaEscaner.setLayout(new java.awt.BorderLayout(8, 0));
+
+        txtEscaner.setToolTipText("Pasa el carnet por el lector, o escribe código, DNI o PIN y presiona Enter");
+        txtEscaner.setPreferredSize(new java.awt.Dimension(260, 38));
+        txtEscaner.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtEscanerActionPerformed(evt);
             }
         });
-        hoja.add(tabs, BorderLayout.CENTER);
+        filaEscaner.add(txtEscaner, java.awt.BorderLayout.CENTER);
 
-        // Tarjeta inferior de acciones + estado + atajos
-        hoja.add(crearPanelInferior(), BorderLayout.SOUTH);
+        botonesEscaner.setOpaque(false);
+        botonesEscaner.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
 
-        // Se desplaza solo si la altura no alcanza (portátil 1366x768) y deja 20 px transparentes al pie
-        cuerpo.add(Tema.envolverEnScroll(hoja), BorderLayout.CENTER);
-        fondo.add(cuerpo, BorderLayout.CENTER);
-        setContentPane(fondo);
-    }
-
-    private JPanel crearTarjetaTabla(String titulo, JComponent tabla) {
-        JPanel card = new Tema.Tarjeta(new BorderLayout(0, 6));
-        card.add(Tema.barraSeccion(titulo, null), BorderLayout.NORTH);
-        card.add(tabla, BorderLayout.CENTER);
-        return card;
-    }
-
-    private JPanel crearCabecera() {
-        lblLogo.setIcon(Estilo.logo(40));
-        return Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
-    }
-
-    private JPanel crearBarraSuperior() {
-        JPanel barra = new JPanel(new BorderLayout(16, 0));
-        barra.setOpaque(false);
-        barra.add(Tema.titulo("Gesti\u00f3n de Asistencia", "asistencia"), BorderLayout.CENTER);
-
-        JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        derecha.setOpaque(false);
-        derecha.add(crearTarjetaEscaner());
-        barra.add(derecha, BorderLayout.EAST);
-        return barra;
-    }
-
-    /** Tarjeta única de marcación: campo con foco automático, botón de cámara, "Marcar" y aviso al apoderado. */
-    private JPanel crearTarjetaEscaner() {
-        JPanel pnl = new Tema.Tarjeta(new BorderLayout(8, 6));
-        pnl.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-
-        // La cápsula de confirmación reemplaza unos segundos al título, sin mover nada de lugar.
-        filaTituloEscaner.setOpaque(false);
-        filaTituloEscaner.add(Tema.tituloSeccion("Marcaci\u00f3n de Asistencia"), "titulo");
-        filaTituloEscaner.add(lblConfirmacion, "confirmacion");
-        cartasEscaner.show(filaTituloEscaner, "titulo");
-        tmrConfirmacion.setRepeats(false);
-        pnl.add(filaTituloEscaner, BorderLayout.NORTH);
-
-        txtEscaner.setPreferredSize(new Dimension(260, 38));
-        txtEscaner.setToolTipText("Pasa el carnet por el lector, o escribe c\u00f3digo, DNI o PIN y presiona Enter");
-        txtEscaner.addActionListener(e -> procesarEntrada());
-        btnMarcar.addActionListener(e -> procesarEntrada());
-        btnMarcar.setPreferredSize(new Dimension(80, 38));
-        btnCamara.setIcon(Tema.icono("camara", 18, Color.WHITE));
+        btnCamara.setBackground(new java.awt.Color(27, 101, 53));
+        btnCamara.setForeground(new java.awt.Color(255, 255, 255));
+        btnCamara.setText("Cámara QR");
         btnCamara.setIconTextGap(8);
-        btnCamara.setPreferredSize(new Dimension(130, 38));
-        btnCamara.addActionListener(e -> abrirCamara());
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        botones.setOpaque(false);
-        botones.add(btnCamara);
-        botones.add(btnMarcar);
-        btnCelular.setPreferredSize(new Dimension(180, 38));
+        btnCamara.setPreferredSize(new java.awt.Dimension(130, 38));
+        btnCamara.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCamaraActionPerformed(evt);
+            }
+        });
+        botonesEscaner.add(btnCamara);
+
+        btnMarcar.setBackground(new java.awt.Color(250, 249, 245));
+        btnMarcar.setForeground(new java.awt.Color(27, 101, 53));
+        btnMarcar.setText("Marcar");
+        btnMarcar.setOpaque(false);
+        btnMarcar.setPreferredSize(new java.awt.Dimension(80, 38));
+        btnMarcar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnMarcarActionPerformed(evt);
+            }
+        });
+        botonesEscaner.add(btnMarcar);
+
+        btnCelular.setBackground(new java.awt.Color(250, 249, 245));
+        btnCelular.setForeground(new java.awt.Color(27, 101, 53));
+        btnCelular.setText("Escáner celular (QR)");
         btnCelular.setToolTipText("Registrar asistencia escaneando los carnets con un celular");
-        btnCelular.addActionListener(e -> abrirEscanerCelular());
-        botones.add(btnCelular);
-        JPanel fila = new JPanel(new BorderLayout(8, 0));
-        fila.setOpaque(false);
-        fila.add(txtEscaner, BorderLayout.CENTER);
-        fila.add(botones, BorderLayout.EAST);
-        pnl.add(fila, BorderLayout.CENTER);
+        btnCelular.setOpaque(false);
+        btnCelular.setPreferredSize(new java.awt.Dimension(180, 38));
+        btnCelular.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCelularActionPerformed(evt);
+            }
+        });
+        botonesEscaner.add(btnCelular);
 
-        chkNotificar.setOpaque(false);
+        filaEscaner.add(botonesEscaner, java.awt.BorderLayout.EAST);
+
+        pnlEscaner.add(filaEscaner, java.awt.BorderLayout.CENTER);
+
+        chkNotificar.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        chkNotificar.setForeground(new java.awt.Color(107, 111, 99));
+        chkNotificar.setText("Notificar asistencia/falta al apoderado");
+        chkNotificar.setToolTipText("Envía un correo al apoderado cuando se registra la asistencia por QR o se marca Falta");
         chkNotificar.setFocusable(false);
-        chkNotificar.setForeground(Tema.TEXTO_SUAVE);
-        chkNotificar.setFont(Estilo.normal(12f));
-        chkNotificar.setToolTipText("Env\u00eda un correo al apoderado cuando se registra la asistencia por QR o se marca Falta");
-        chkNotificar.addActionListener(e -> enfocarEscaner());
-        pnl.add(chkNotificar, BorderLayout.SOUTH);
-        return pnl;
-    }
+        chkNotificar.setOpaque(false);
+        chkNotificar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                chkNotificarActionPerformed(evt);
+            }
+        });
+        pnlEscaner.add(chkNotificar, java.awt.BorderLayout.SOUTH);
 
-    private JPanel crearBarraFiltros() {
-        JPanel bar = new Tema.Tarjeta(new BorderLayout(14, 8));
-        bar.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
+        derechaSup.add(pnlEscaner);
 
-        cmbSede.setPreferredSize(new Dimension(170, 34));
-        txtFecha.setPreferredSize(new Dimension(115, 34));
-        cmbHorario.setPreferredSize(new Dimension(200, 34));
-        for (JButton b : new JButton[] {btnDiaAnt, btnHoy, btnDiaSig}) {
-            b.setPreferredSize(new Dimension(b == btnHoy ? 60 : 40, 34));
-        }
+        barraSuperior.add(derechaSup, java.awt.BorderLayout.EAST);
 
-        btnDiaAnt.setToolTipText("D\u00eda anterior");
-        btnDiaSig.setToolTipText("D\u00eda siguiente");
+        cuerpo.add(barraSuperior, java.awt.BorderLayout.NORTH);
+
+        scrHoja.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        scrHoja.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrHoja.setOpaque(false);
+
+        contenedor.setLayout(new java.awt.BorderLayout());
+
+        hoja.setOpaque(false);
+        hoja.setLayout(new java.awt.BorderLayout(0, 12));
+
+        norteHoja.setOpaque(false);
+        norteHoja.setLayout(new java.awt.BorderLayout(0, 10));
+
+        barFiltros.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 16, 10, 16));
+        barFiltros.setLayout(new java.awt.BorderLayout(14, 8));
+
+        izqFiltros.setOpaque(false);
+        izqFiltros.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+
+        lblEtSede.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtSede.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtSede.setText("Sede:");
+        lblEtSede.setName("lblEtTema"); // NOI18N
+        izqFiltros.add(lblEtSede);
+
+        cmbSede.setPreferredSize(new java.awt.Dimension(170, 34));
+        cmbSede.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbSedeActionPerformed(evt);
+            }
+        });
+        izqFiltros.add(cmbSede);
+
+        lblEtFecha.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtFecha.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtFecha.setText("Fecha:");
+        lblEtFecha.setName("lblEtTema"); // NOI18N
+        izqFiltros.add(lblEtFecha);
+
+        btnDiaAnt.setBackground(new java.awt.Color(250, 249, 245));
+        btnDiaAnt.setForeground(new java.awt.Color(27, 101, 53));
+        btnDiaAnt.setText("<");
+        btnDiaAnt.setToolTipText("Día anterior");
+        btnDiaAnt.setOpaque(false);
+        btnDiaAnt.setPreferredSize(new java.awt.Dimension(40, 34));
+        btnDiaAnt.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDiaAntActionPerformed(evt);
+            }
+        });
+        izqFiltros.add(btnDiaAnt);
+
+        txtFecha.setPreferredSize(new java.awt.Dimension(115, 34));
+        txtFecha.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtFechaActionPerformed(evt);
+            }
+        });
+        izqFiltros.add(txtFecha);
+
+        btnDiaSig.setBackground(new java.awt.Color(250, 249, 245));
+        btnDiaSig.setForeground(new java.awt.Color(27, 101, 53));
+        btnDiaSig.setText(">");
+        btnDiaSig.setToolTipText("Día siguiente");
+        btnDiaSig.setOpaque(false);
+        btnDiaSig.setPreferredSize(new java.awt.Dimension(40, 34));
+        btnDiaSig.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDiaSigActionPerformed(evt);
+            }
+        });
+        izqFiltros.add(btnDiaSig);
+
+        btnHoy.setBackground(new java.awt.Color(250, 249, 245));
+        btnHoy.setForeground(new java.awt.Color(27, 101, 53));
+        btnHoy.setText("Hoy");
         btnHoy.setToolTipText("Ir a hoy");
-
-        cmbSede.addActionListener(e -> {
-            if (!cargando) {
-                if (confirmarCambioConPendientes()) {
-                    cargarHorariosPorSede(null);
-                    consultarAsistencia();
-                }
+        btnHoy.setOpaque(false);
+        btnHoy.setPreferredSize(new java.awt.Dimension(60, 34));
+        btnHoy.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHoyActionPerformed(evt);
             }
         });
-        cmbHorario.addActionListener(e -> {
-            if (!cargando) {
-                if (confirmarCambioConPendientes()) {
-                    consultarAsistencia();
-                }
+        izqFiltros.add(btnHoy);
+
+        barFiltros.add(izqFiltros, java.awt.BorderLayout.WEST);
+
+        pnlHorario.setOpaque(false);
+        pnlHorario.setLayout(new java.awt.BorderLayout(8, 0));
+
+        lblEtHorario.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtHorario.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtHorario.setText("Horario / Grupo:");
+        lblEtHorario.setName("lblEtTema"); // NOI18N
+        pnlHorario.add(lblEtHorario, java.awt.BorderLayout.WEST);
+
+        cmbHorario.setPreferredSize(new java.awt.Dimension(200, 34));
+        cmbHorario.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbHorarioActionPerformed(evt);
             }
         });
-        btnDiaAnt.addActionListener(e -> moverFecha(-1));
-        btnDiaSig.addActionListener(e -> moverFecha(1));
-        btnHoy.addActionListener(e -> establecerFecha(LocalDate.now()));
-        txtFecha.addActionListener(e -> {
-            if (confirmarCambioConPendientes()) {
-                consultarAsistencia();
+        pnlHorario.add(cmbHorario, java.awt.BorderLayout.CENTER);
+
+        barFiltros.add(pnlHorario, java.awt.BorderLayout.CENTER);
+
+        btnCargarFecha.setBackground(new java.awt.Color(27, 101, 53));
+        btnCargarFecha.setForeground(new java.awt.Color(255, 255, 255));
+        btnCargarFecha.setText("Consultar");
+        btnCargarFecha.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCargarFechaActionPerformed(evt);
             }
         });
+        barFiltros.add(btnCargarFecha, java.awt.BorderLayout.EAST);
 
-        JButton btnCargarFecha = crearBotonRelleno("Consultar", Tema.VERDE);
-        btnCargarFecha.addActionListener(e -> {
-            if (confirmarCambioConPendientes()) {
-                consultarAsistencia();
+        pnlModo.setOpaque(false);
+        pnlModo.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+
+        lblEtModo.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtModo.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtModo.setText("Mostrar:");
+        lblEtModo.setName("lblEtTema"); // NOI18N
+        pnlModo.add(lblEtModo);
+
+        cmbModo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "En curso ahora (según hora actual)", "Ver todos (solo consulta)" }));
+        cmbModo.setPreferredSize(new java.awt.Dimension(270, 34));
+        cmbModo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbModoActionPerformed(evt);
             }
         });
+        pnlModo.add(cmbModo);
 
-        JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        izq.setOpaque(false);
-        izq.add(etiquetaFiltro("Sede:"));
-        izq.add(cmbSede);
-        izq.add(etiquetaFiltro("Fecha:"));
-        izq.add(btnDiaAnt);
-        izq.add(txtFecha);
-        izq.add(btnDiaSig);
-        izq.add(btnHoy);
-        bar.add(izq, BorderLayout.WEST);
+        lblSoloLectura.setForeground(new java.awt.Color(178, 58, 51));
+        lblSoloLectura.setText("Solo lectura: fuera del día y horario de entrenamiento");
+        lblSoloLectura.setFondo(new java.awt.Color(249, 228, 226));
+        pnlModo.add(lblSoloLectura);
 
-        JPanel horario = new JPanel(new BorderLayout(8, 0));
-        horario.setOpaque(false);
-        horario.add(etiquetaFiltro("Horario / Grupo:"), BorderLayout.WEST);
-        horario.add(cmbHorario, BorderLayout.CENTER);
-        bar.add(horario, BorderLayout.CENTER);
-        bar.add(btnCargarFecha, BorderLayout.EAST);
+        barFiltros.add(pnlModo, java.awt.BorderLayout.SOUTH);
 
-        cmbModo.setPreferredSize(new Dimension(270, 34));
-        cmbModo.addActionListener(e -> cambiarModo());
-        JPanel modo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        modo.setOpaque(false);
-        modo.add(etiquetaFiltro("Mostrar:"));
-        modo.add(cmbModo);
-        modo.add(lblSoloLectura);
-        bar.add(modo, BorderLayout.SOUTH);
-        return bar;
-    }
+        norteHoja.add(barFiltros, java.awt.BorderLayout.NORTH);
 
-    private JPanel crearBarraPagoCampo() {
-        pnlPagoCampo.setBackground(Tema.MENTA);
-        pnlPagoCampo.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        pnlPagoCampo.setBackground(new java.awt.Color(227, 239, 231));
+        pnlPagoCampo.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        pnlPagoCampo.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
 
-        JLabel lTarifa = new JLabel("Pago de campo por alumno (S/):");
-        lTarifa.setName("lblNegTarifa");
-        lTarifa.setForeground(Tema.VERDE_OSC);
-        txtPagoCampo.setPreferredSize(new Dimension(78, 32));
-        btnAplicarCampo.addActionListener(e -> aplicarPagoCampo());
+        lblEtTarifa.setForeground(new java.awt.Color(18, 71, 37));
+        lblEtTarifa.setText("Pago de campo por alumno (S/):");
+        lblEtTarifa.setName("lblNegTarifa"); // NOI18N
+        pnlPagoCampo.add(lblEtTarifa);
 
-        lblResumenCampo.setName("lblNegCampo");
-        lblResumenCampo.setForeground(Tema.VERDE_OSC);
+        txtPagoCampo.setText("5.0");
+        txtPagoCampo.setPreferredSize(new java.awt.Dimension(78, 32));
+        pnlPagoCampo.add(txtPagoCampo);
 
-        if (administra) {
-            pnlPagoCampo.add(lTarifa);
-            pnlPagoCampo.add(txtPagoCampo);
-            pnlPagoCampo.add(btnAplicarCampo);
-            JLabel sep = new JLabel("|");
-            sep.setForeground(Tema.TEXTO_SUAVE);
-            pnlPagoCampo.add(sep);
-        }
+        btnAplicarCampo.setBackground(new java.awt.Color(250, 249, 245));
+        btnAplicarCampo.setForeground(new java.awt.Color(27, 101, 53));
+        btnAplicarCampo.setText("Aplicar tarifa");
+        btnAplicarCampo.setOpaque(false);
+        btnAplicarCampo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAplicarCampoActionPerformed(evt);
+            }
+        });
+        pnlPagoCampo.add(btnAplicarCampo);
+
+        lblSepCampo.setForeground(new java.awt.Color(107, 111, 99));
+        lblSepCampo.setText("|");
+        pnlPagoCampo.add(lblSepCampo);
+
+        lblResumenCampo.setForeground(new java.awt.Color(18, 71, 37));
+        lblResumenCampo.setText("Recaudado campo hoy: S/ 0.00");
+        lblResumenCampo.setName("lblNegCampo"); // NOI18N
         pnlPagoCampo.add(lblResumenCampo);
-        return pnlPagoCampo;
-    }
 
-    private JPanel crearPanelInferior() {
-        JPanel sur = new Tema.Tarjeta(new BorderLayout(0, 10));
-        sur.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        norteHoja.add(pnlPagoCampo, java.awt.BorderLayout.SOUTH);
 
-        // Fila 1: botones principales de marcación + Guardar
-        JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        botones.setOpaque(false);
+        hoja.add(norteHoja, java.awt.BorderLayout.NORTH);
 
-        btnTardanza.setForeground(Tema.TEXTO);
+        panelInferior.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        panelInferior.setLayout(new java.awt.BorderLayout(0, 10));
+
+        botonesEstado.setOpaque(false);
+        botonesEstado.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+
+        btnPresente.setBackground(new java.awt.Color(27, 101, 53));
+        btnPresente.setForeground(new java.awt.Color(255, 255, 255));
+        btnPresente.setText("Presente (F2)");
         btnPresente.setToolTipText("Marcar Entrada / Presente (F2)");
-        btnTardanza.setToolTipText("Registrar Tardanza (F3)");
-        btnFalta.setToolTipText("Registrar Falta (F4)");
-        btnPermiso.setToolTipText("Registrar Permiso / Licencia (F5)");
-        btnSalida.setToolTipText("Marcar hora de salida (F6)");
-        btnPresente.addActionListener(e -> marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_PRESENTE));
-        btnTardanza.addActionListener(e -> marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_TARDANZA));
-        btnFalta.addActionListener(e -> marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_FALTA));
-        btnPermiso.addActionListener(e -> marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_PERMISO));
-        btnSalida.addActionListener(e -> marcarSalidaSeleccionado());
-        btnGuardar.addActionListener(e -> guardarAsistencia());
-        btnExcel.addActionListener(e -> {
-            JTable t = esTabAlumnos() ? tblAlumnos : tblProfesores;
-            String nombre = (esTabAlumnos() ? "asistencia_alumnos_" : "asistencia_profesores_") + fechaActual();
-            ExportadorXlsx.guardar(t, this, nombre);
+        btnPresente.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPresenteActionPerformed(evt);
+            }
         });
+        botonesEstado.add(btnPresente);
 
-        botones.add(btnPresente);
-        botones.add(btnTardanza);
-        botones.add(btnFalta);
-        botones.add(btnPermiso);
-        botones.add(btnSalida);
-        botones.add(btnGuardar);
-        botones.add(btnExcel);
-        sur.add(botones, BorderLayout.NORTH);
+        btnTardanza.setBackground(new java.awt.Color(200, 155, 60));
+        btnTardanza.setForeground(new java.awt.Color(31, 42, 34));
+        btnTardanza.setText("Tardanza (F3)");
+        btnTardanza.setToolTipText("Registrar Tardanza (F3)");
+        btnTardanza.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTardanzaActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnTardanza);
 
-        // Fila 2: contadores (cápsula) + mensaje de estado + leyenda de atajos
-        JPanel estadoBar = new JPanel(new BorderLayout(0, 6));
+        btnFalta.setBackground(new java.awt.Color(178, 58, 51));
+        btnFalta.setForeground(new java.awt.Color(255, 255, 255));
+        btnFalta.setText("Falta (F4)");
+        btnFalta.setToolTipText("Registrar Falta (F4)");
+        btnFalta.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFaltaActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnFalta);
+
+        btnPermiso.setBackground(new java.awt.Color(58, 88, 118));
+        btnPermiso.setForeground(new java.awt.Color(255, 255, 255));
+        btnPermiso.setText("Permiso (F5)");
+        btnPermiso.setToolTipText("Registrar Permiso / Licencia (F5)");
+        btnPermiso.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnPermisoActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnPermiso);
+
+        btnSalida.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalida.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalida.setText("Salida (F6)");
+        btnSalida.setToolTipText("Marcar hora de salida (F6)");
+        btnSalida.setOpaque(false);
+        btnSalida.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSalidaActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnSalida);
+
+        btnGuardar.setBackground(new java.awt.Color(18, 71, 37));
+        btnGuardar.setForeground(new java.awt.Color(255, 255, 255));
+        btnGuardar.setText("Guardar Asistencia");
+        btnGuardar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnGuardarActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnGuardar);
+
+        btnExcel.setBackground(new java.awt.Color(250, 249, 245));
+        btnExcel.setForeground(new java.awt.Color(143, 106, 28));
+        btnExcel.setText("Exportar a Excel");
+        btnExcel.setOpaque(false);
+        btnExcel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnExcelActionPerformed(evt);
+            }
+        });
+        botonesEstado.add(btnExcel);
+
+        panelInferior.add(botonesEstado, java.awt.BorderLayout.NORTH);
+
         estadoBar.setOpaque(false);
+        estadoBar.setLayout(new java.awt.BorderLayout(0, 6));
 
-        lblNota.setForeground(Tema.VERDE_OSC);
-
-        JLabel lblAtajos = new JLabel("Atajos habilitados: F2 Presente \u00b7 F3 Tardanza \u00b7 F4 Falta \u00b7 F5 Permiso \u00b7 F6 Salida \u00b7 Ctrl+S Guardar");
-        lblAtajos.setName("lblEtTema");
-        lblAtajos.setForeground(Tema.TEXTO_SUAVE);
-
-        JPanel filaSup = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         filaSup.setOpaque(false);
+        filaSup.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 12, 0));
+
+        lblContadores.setForeground(new java.awt.Color(27, 101, 53));
+        lblContadores.setText("Presentes: 0  ·  Tardanzas: 0  ·  Faltas: 0  ·  Permisos: 0");
+        lblContadores.setFondo(new java.awt.Color(227, 239, 231));
         filaSup.add(lblContadores);
+
+        lblNota.setForeground(new java.awt.Color(18, 71, 37));
+        lblNota.setText("Listo para registrar asistencias.");
         filaSup.add(lblNota);
 
-        estadoBar.add(filaSup, BorderLayout.NORTH);
-        estadoBar.add(lblAtajos, BorderLayout.SOUTH);
-        sur.add(estadoBar, BorderLayout.SOUTH);
+        estadoBar.add(filaSup, java.awt.BorderLayout.NORTH);
 
-        return sur;
-    }
+        lblAtajos.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblAtajos.setForeground(new java.awt.Color(107, 111, 99));
+        lblAtajos.setText("Atajos habilitados: F2 Presente · F3 Tardanza · F4 Falta · F5 Permiso · F6 Salida · Ctrl+S Guardar");
+        lblAtajos.setName("lblEtTema"); // NOI18N
+        estadoBar.add(lblAtajos, java.awt.BorderLayout.SOUTH);
+
+        panelInferior.add(estadoBar, java.awt.BorderLayout.SOUTH);
+
+        hoja.add(panelInferior, java.awt.BorderLayout.SOUTH);
+
+        contenedor.add(hoja, java.awt.BorderLayout.CENTER);
+
+        scrHoja.setViewportView(contenedor);
+
+        cuerpo.add(scrHoja, java.awt.BorderLayout.CENTER);
+
+        fondo.add(cuerpo, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void txtEscanerActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtEscanerActionPerformed
+        procesarEntrada();
+    }//GEN-LAST:event_txtEscanerActionPerformed
+
+    private void btnMarcarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMarcarActionPerformed
+        procesarEntrada();
+    }//GEN-LAST:event_btnMarcarActionPerformed
+
+    private void btnCamaraActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCamaraActionPerformed
+        abrirCamara();
+    }//GEN-LAST:event_btnCamaraActionPerformed
+
+    private void btnCelularActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCelularActionPerformed
+        abrirEscanerCelular();
+    }//GEN-LAST:event_btnCelularActionPerformed
+
+    private void chkNotificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkNotificarActionPerformed
+        enfocarEscaner();
+    }//GEN-LAST:event_chkNotificarActionPerformed
+
+    private void cmbSedeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbSedeActionPerformed
+        if (!cargando && confirmarCambioConPendientes()) {
+            cargarHorariosPorSede(null);
+            consultarAsistencia();
+        }
+    }//GEN-LAST:event_cmbSedeActionPerformed
+
+    private void cmbHorarioActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbHorarioActionPerformed
+        if (!cargando && confirmarCambioConPendientes()) {
+            consultarAsistencia();
+        }
+    }//GEN-LAST:event_cmbHorarioActionPerformed
+
+    private void btnDiaAntActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDiaAntActionPerformed
+        moverFecha(-1);
+    }//GEN-LAST:event_btnDiaAntActionPerformed
+
+    private void btnDiaSigActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDiaSigActionPerformed
+        moverFecha(1);
+    }//GEN-LAST:event_btnDiaSigActionPerformed
+
+    private void btnHoyActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHoyActionPerformed
+        establecerFecha(LocalDate.now());
+    }//GEN-LAST:event_btnHoyActionPerformed
+
+    private void txtFechaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtFechaActionPerformed
+        if (confirmarCambioConPendientes()) {
+            consultarAsistencia();
+        }
+    }//GEN-LAST:event_txtFechaActionPerformed
+
+    private void btnCargarFechaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCargarFechaActionPerformed
+        if (confirmarCambioConPendientes()) {
+            consultarAsistencia();
+        }
+    }//GEN-LAST:event_btnCargarFechaActionPerformed
+
+    private void cmbModoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbModoActionPerformed
+        cambiarModo();
+    }//GEN-LAST:event_cmbModoActionPerformed
+
+    private void btnAplicarCampoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAplicarCampoActionPerformed
+        aplicarPagoCampo();
+    }//GEN-LAST:event_btnAplicarCampoActionPerformed
+
+    private void btnPresenteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPresenteActionPerformed
+        marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_PRESENTE);
+    }//GEN-LAST:event_btnPresenteActionPerformed
+
+    private void btnTardanzaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTardanzaActionPerformed
+        marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_TARDANZA);
+    }//GEN-LAST:event_btnTardanzaActionPerformed
+
+    private void btnFaltaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnFaltaActionPerformed
+        marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_FALTA);
+    }//GEN-LAST:event_btnFaltaActionPerformed
+
+    private void btnPermisoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPermisoActionPerformed
+        marcarEstadoSeleccionado(com.cdtm.erp.model.Asistencia.ESTADO_PERMISO);
+    }//GEN-LAST:event_btnPermisoActionPerformed
+
+    private void btnSalidaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSalidaActionPerformed
+        marcarSalidaSeleccionado();
+    }//GEN-LAST:event_btnSalidaActionPerformed
+
+    private void btnGuardarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarActionPerformed
+        guardarAsistencia();
+    }//GEN-LAST:event_btnGuardarActionPerformed
+
+    private void btnExcelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExcelActionPerformed
+        JTable t = esTabAlumnos() ? tblAlumnos : tblProfesores;
+        String nombre = (esTabAlumnos() ? "asistencia_alumnos_" : "asistencia_profesores_") + fechaActual();
+        ExportadorXlsx.guardar(t, this, nombre);
+    }//GEN-LAST:event_btnExcelActionPerformed
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private com.cdtm.erp.util.Tema.Tarjeta barFiltros;
+    private javax.swing.JPanel barraSuperior;
+    private javax.swing.JPanel botonesEscaner;
+    private javax.swing.JPanel botonesEstado;
+    private javax.swing.JButton btnAplicarCampo;
+    private javax.swing.JButton btnCamara;
+    private javax.swing.JButton btnCargarFecha;
+    private javax.swing.JButton btnCelular;
+    private javax.swing.JButton btnDiaAnt;
+    private javax.swing.JButton btnDiaSig;
+    private javax.swing.JButton btnExcel;
+    private javax.swing.JButton btnFalta;
+    private javax.swing.JButton btnGuardar;
+    private javax.swing.JButton btnHoy;
+    private javax.swing.JButton btnMarcar;
+    private javax.swing.JButton btnMenu;
+    private javax.swing.JButton btnPermiso;
+    private javax.swing.JButton btnPresente;
+    private javax.swing.JButton btnSalida;
+    private javax.swing.JButton btnSalir;
+    private javax.swing.JButton btnTardanza;
+    private javax.swing.JCheckBox chkNotificar;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbHorario;
+    private javax.swing.JComboBox<String> cmbModo;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbSede;
+    private com.cdtm.erp.util.Tema.HojaScroll contenedor;
+    private javax.swing.JPanel cuerpo;
+    private javax.swing.JPanel derechaSup;
+    private javax.swing.JPanel estadoBar;
+    private javax.swing.JPanel filaEscaner;
+    private javax.swing.JPanel filaSup;
+    private javax.swing.JPanel fondo;
+    private javax.swing.JPanel hoja;
+    private javax.swing.JPanel izqFiltros;
+    private javax.swing.JLabel lblAtajos;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblContadores;
+    private javax.swing.JLabel lblEtFecha;
+    private javax.swing.JLabel lblEtHorario;
+    private javax.swing.JLabel lblEtModo;
+    private javax.swing.JLabel lblEtSede;
+    private javax.swing.JLabel lblEtTarifa;
+    private javax.swing.JLabel lblLogo;
+    private javax.swing.JLabel lblNota;
+    private javax.swing.JLabel lblResumenCampo;
+    private javax.swing.JLabel lblSepCampo;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblSoloLectura;
+    private javax.swing.JLabel lblTitulo;
+    private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel norteHoja;
+    private javax.swing.JPanel panelInferior;
+    private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCabeceraDer;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlEscaner;
+    private javax.swing.JPanel pnlHorario;
+    private javax.swing.JPanel pnlModo;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlPagoCampo;
+    private javax.swing.JScrollPane scrHoja;
+    private com.cdtm.erp.util.Tema.CampoEscaner txtEscaner;
+    private com.cdtm.erp.util.CampoFecha txtFecha;
+    private com.cdtm.erp.util.Campo txtPagoCampo;
+    // End of variables declaration//GEN-END:variables
 
     private void configurarTablas() {
         Tema.tabla(tblAlumnos, 40);

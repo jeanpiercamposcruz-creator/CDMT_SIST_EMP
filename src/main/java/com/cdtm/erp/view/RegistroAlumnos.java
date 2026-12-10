@@ -9,10 +9,14 @@ import com.cdtm.erp.model.Sede;
 /**
  * Directorio de alumnos con búsqueda en tiempo real, filtros y resumen de datos pendientes.
  *
+ * <p>Formulario de NetBeans (JFrame Form): el árbol de componentes y su diseño viven en
+ * {@code RegistroAlumnos.form} y se ven en la pestaña <b>Design</b>; el bloque {@code initComponents()}
+ * de abajo es el código generado a partir de ese diseño y no se edita a mano. Lo escrito a mano (filtros,
+ * consultas y acciones) queda fuera del bloque generado.
+ *
  * <p>Diseño Bento cálido (ver {@link Tema}): lienzo marfil {@code #F3F0E8}, tarjetas {@code #FAF9F5} redondeadas
  * (arc 20) con borde {@code #E2DDD2}, filtros con inputs redondeados, tabla aireada con encabezado esmeralda y
- * cápsulas de estado en Estado, Datos y Pago. Código escrito a mano (ya no es un formulario de NetBeans), igual que
- * {@link MenuPrincipal} y {@link Personal}.
+ * cápsulas de estado en Estado, Datos y Pago.
  */
 public class RegistroAlumnos extends javax.swing.JFrame {
 
@@ -21,6 +25,14 @@ public class RegistroAlumnos extends javax.swing.JFrame {
 
     public RegistroAlumnos() {
         initComponents();
+        // Detalles que el diseñador no puede representar (iconos SVG generados y propiedades de cliente).
+        lblTitulo.setIcon(Tema.icono("directorio", 26, Tema.VERDE));
+        lblSeccion.setIcon(Tema.marcaSeccion(Tema.DORADO));
+        lblSeccion.putClientProperty("tema.fuente", Estilo.negrita(15f));
+        btnCarnetQr.putClientProperty("cdtm.pildora", Boolean.TRUE);
+        btnCarnetQr.setPreferredSize(new java.awt.Dimension(btnCarnetQr.getPreferredSize().width + 6, 30));
+        setLocationRelativeTo(null);
+
         modelo = new ModeloSoloLectura("Código", "Alumno", "DNI", "Sede", "Deporte", "Cat.", "Edad", "Estado", "Datos", "Pago");
         tblAlumnos.setModel(modelo);
         Marco.instalar(this, btnMenu, btnSalir, lblLogo, lblUsuario, this::refrescar);
@@ -70,157 +82,415 @@ public class RegistroAlumnos extends javax.swing.JFrame {
         filtrar();
     }
 
-    // ------------------------------------------------------------------ construcción
-
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
-        fondo = Tema.lienzo();
-        fondo.setName("fondo");
-        fondo.setPreferredSize(new java.awt.Dimension(1220, 712));
+        java.awt.GridBagConstraints gridBagConstraints;
 
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
         lblLogo = new javax.swing.JLabel();
-        btnSalir = Tema.botonContorno("Salir", Tema.VERDE);
-        btnMenu = Tema.botonContorno("← Menú", Tema.VERDE);
-        lblUsuario = new javax.swing.JLabel("usuario · ADM");
-        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
-        lblLogo.setName("lblLogo");
-        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png")));
-        btnSalir.setName("btnSalir");
-        btnMenu.setName("btnMenu");
-        pnlCabecera = Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
-
-        setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
-        setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Directorio de Alumnos");
-        setMinimumSize(new java.awt.Dimension(1100, 680));
-
-        // ---- tarjeta de filtros
+        pnlCabeceraDer = new javax.swing.JPanel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        pnlContenido = new javax.swing.JPanel();
+        lblTitulo = new javax.swing.JLabel();
+        pnlTarjetas = new javax.swing.JPanel();
+        pnlTarjetaFiltros = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblEtBuscar = new javax.swing.JLabel();
+        lblEtSede = new javax.swing.JLabel();
+        lblEtDeporte = new javax.swing.JLabel();
+        lblEtCategoria = new javax.swing.JLabel();
+        lblEtEstado = new javax.swing.JLabel();
+        lblEtPago = new javax.swing.JLabel();
         txtBuscar = new javax.swing.JTextField();
-        txtBuscar.setName("txtBuscar");
-        txtBuscar.setToolTipText("Busca por nombre, DNI o código mientras escribes");
         cmbSede = new javax.swing.JComboBox<>();
         cmbDeporte = new javax.swing.JComboBox<>();
         cmbCategoria = new javax.swing.JComboBox<>();
         cmbEstado = new javax.swing.JComboBox<>();
         cmbPago = new javax.swing.JComboBox<>();
-        cmbSede.setName("cmbSede");
-        cmbDeporte.setName("cmbDeporte");
-        cmbCategoria.setName("cmbCategoria");
-        cmbEstado.setName("cmbEstado");
-        cmbPago.setName("cmbPago");
-
-        btnNueva = Tema.botonRelleno("+ Nueva matrícula", Tema.VERDE);
-        btnNueva.setName("btnNueva");
-        btnNueva.addActionListener(this::btnNuevaActionPerformed);
-        btnLimpiar = Tema.botonContorno("Limpiar filtros", Tema.VERDE);
-        btnLimpiar.setName("btnLimpiar");
-        btnLimpiar.addActionListener(this::btnLimpiarActionPerformed);
-        lblNegAlerta = new Tema.PildoraLabel(" ", Tema.CREMA, Tema.TEXTO_CREMA);
-
-        pnlTarjetaFiltros = new Tema.Tarjeta(new java.awt.GridBagLayout());
-        pnlTarjetaFiltros.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
-        java.awt.GridBagConstraints g = new java.awt.GridBagConstraints();
-        g.fill = java.awt.GridBagConstraints.HORIZONTAL;
-        g.anchor = java.awt.GridBagConstraints.WEST;
-        String[] etiquetas = {"Buscar por nombre, DNI o código", "Sede", "Deporte", "Categoría", "Estado", "Pago"};
-        java.awt.Component[] campos = {txtBuscar, cmbSede, cmbDeporte, cmbCategoria, cmbEstado, cmbPago};
-        double[] pesos = {2.6, 1.3, 1.1, 0.9, 0.9, 0.9};
-        for (int i = 0; i < etiquetas.length; i++) {
-            boolean ultimo = i == etiquetas.length - 1;
-            g.gridx = i;
-            g.weightx = pesos[i];
-            g.insets = new java.awt.Insets(0, 0, 4, ultimo ? 0 : 12);
-            g.gridy = 0;
-            pnlTarjetaFiltros.add(Tema.etiqueta(etiquetas[i]), g);
-            g.gridy = 1;
-            g.insets = new java.awt.Insets(0, 0, 0, ultimo ? 0 : 12);
-            campos[i].setPreferredSize(new java.awt.Dimension(60, 36));
-            pnlTarjetaFiltros.add(campos[i], g);
-        }
-        javax.swing.JPanel botonesFiltro = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
-        botonesFiltro.setOpaque(false);
-        botonesFiltro.add(btnNueva);
-        botonesFiltro.add(btnLimpiar);
-        g.gridy = 2;
-        g.gridx = 0;
-        g.gridwidth = 3;
-        g.weightx = 1;
-        g.insets = new java.awt.Insets(14, 0, 0, 0);
-        pnlTarjetaFiltros.add(botonesFiltro, g);
-        g.gridx = 3;
-        g.gridwidth = 3;
-        g.fill = java.awt.GridBagConstraints.NONE;
-        g.anchor = java.awt.GridBagConstraints.EAST;
-        pnlTarjetaFiltros.add(lblNegAlerta, g);
-
-        // ---- tarjeta de la tabla
+        pnlBotonesFiltro = new javax.swing.JPanel();
+        btnNueva = new javax.swing.JButton();
+        btnLimpiar = new javax.swing.JButton();
+        lblNegAlerta = new com.cdtm.erp.util.Tema.PildoraLabel();
+        pnlTarjetaTabla = new com.cdtm.erp.util.Tema.Tarjeta();
+        pnlBarraSeccion = new javax.swing.JPanel();
+        lblSeccion = new javax.swing.JLabel();
+        lblNegConteo = new com.cdtm.erp.util.Tema.PildoraLabel();
+        scrAlumnos = new javax.swing.JScrollPane();
         tblAlumnos = new javax.swing.JTable();
-        tblAlumnos.setName("tblAlumnos");
-        scrAlumnos = new javax.swing.JScrollPane(tblAlumnos);
-        lblNegConteo = new Tema.PildoraLabel("0 alumnos", Tema.ARENA, Tema.TEXTO);
-        btnAbrir = Tema.botonRelleno("Abrir ficha", Tema.VERDE);
-        btnAbrir.setName("btnAbrir");
-        btnAbrir.addActionListener(this::btnAbrirActionPerformed);
-        btnFicha = Tema.botonContorno("Ficha PDF", Tema.VERDE);
-        btnFicha.setName("btnFicha");
-        btnFicha.setToolTipText("Ficha de Matrícula en PDF del alumno seleccionado");
-        btnFicha.addActionListener(e -> {
-            int f = tblAlumnos.getSelectedRow();
-            if (f < 0) {
-                com.cdtm.erp.ui.ModernDialog.message(this, "Selecciona un alumno de la tabla.", "Directorio",
-                        javax.swing.JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            AccionesPdf.ficha(this, visibles.get(tblAlumnos.convertRowIndexToModel(f)));
-        });
-        btnCarnetQr = CarnetQrDialog.boton();
-        btnCarnetQr.addActionListener(e -> {
-            int f = tblAlumnos.getSelectedRow();
-            if (f < 0) {
-                com.cdtm.erp.ui.ModernDialog.message(this, "Selecciona un alumno de la tabla.", "Directorio",
-                        javax.swing.JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            CarnetQrDialog.abrir(this, visibles.get(tblAlumnos.convertRowIndexToModel(f)));
-        });
-        btnCopiar = Tema.botonContorno("Copiar para Excel", Tema.DORADO_OSC);
-        btnCopiar.setName("btnCopiar");
-        btnCopiar.addActionListener(this::btnCopiarActionPerformed);
-        btnCsv = Tema.botonContorno("Exportar CSV", Tema.DORADO_OSC);
-        btnCsv.setName("btnCsv");
-        btnCsv.addActionListener(this::btnCsvActionPerformed);
+        pnlPie = new javax.swing.JPanel();
+        btnAbrir = new javax.swing.JButton();
+        btnFicha = new javax.swing.JButton();
+        btnCarnetQr = new javax.swing.JButton();
+        btnCopiar = new javax.swing.JButton();
+        btnCsv = new javax.swing.JButton();
 
-        pnlTarjetaTabla = new Tema.Tarjeta(new java.awt.BorderLayout(0, 12));
-        pnlTarjetaTabla.add(Tema.barraSeccion("Alumnos registrados", lblNegConteo), java.awt.BorderLayout.NORTH);
-        pnlTarjetaTabla.add(scrAlumnos, java.awt.BorderLayout.CENTER);
-        javax.swing.JPanel pie = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
-        pie.setOpaque(false);
-        pie.add(btnAbrir);
-        pie.add(btnFicha);
-        pie.add(btnCarnetQr);
-        pie.add(btnCopiar);
-        pie.add(btnCsv);
-        pnlTarjetaTabla.add(pie, java.awt.BorderLayout.SOUTH);
+        setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
+        setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Directorio de Alumnos");
+        setMinimumSize(new java.awt.Dimension(1100, 680));
 
-        // ---- composición: título + tarjetas con el margen inferior de 20 px
-        lblTitulo = Tema.titulo("Directorio de Alumnos", "directorio");
-        pnlContenido = new javax.swing.JPanel(new java.awt.BorderLayout(0, 14));
-        pnlContenido.setName("pnlContenido");
-        pnlContenido.setOpaque(false);
-        pnlContenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, Tema.MARGEN_INFERIOR, 22));
-        pnlContenido.add(lblTitulo, java.awt.BorderLayout.NORTH);
-        javax.swing.JPanel tarjetas = new javax.swing.JPanel(new java.awt.BorderLayout(0, 16));
-        tarjetas.setOpaque(false);
-        tarjetas.add(pnlTarjetaFiltros, java.awt.BorderLayout.NORTH);
-        tarjetas.add(pnlTarjetaTabla, java.awt.BorderLayout.CENTER);
-        pnlContenido.add(tarjetas, java.awt.BorderLayout.CENTER);
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setName("fondo"); // NOI18N
+        fondo.setPreferredSize(new java.awt.Dimension(1220, 712));
+        fondo.setLayout(new java.awt.BorderLayout());
+
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
+
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_cabecera.png"))); // NOI18N
+        lblLogo.setName("lblLogo"); // NOI18N
+        pnlCabecera.add(lblLogo, java.awt.BorderLayout.WEST);
+
+        pnlCabeceraDer.setOpaque(false);
+        pnlCabeceraDer.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        lblUsuario.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        lblUsuario.setText("usuario · ADM");
+        pnlCabeceraDer.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setName("btnMenu"); // NOI18N
+        btnMenu.setOpaque(false);
+        pnlCabeceraDer.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setName("btnSalir"); // NOI18N
+        btnSalir.setOpaque(false);
+        pnlCabeceraDer.add(btnSalir);
+
+        pnlCabecera.add(pnlCabeceraDer, java.awt.BorderLayout.EAST);
 
         fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
+
+        pnlContenido.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 20, 22));
+        pnlContenido.setName("pnlContenido"); // NOI18N
+        pnlContenido.setOpaque(false);
+        pnlContenido.setLayout(new java.awt.BorderLayout(0, 14));
+
+        lblTitulo.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        lblTitulo.setForeground(new java.awt.Color(31, 42, 34));
+        lblTitulo.setText("Directorio de Alumnos");
+        lblTitulo.setIconTextGap(12);
+        lblTitulo.setName("lblTituloTema"); // NOI18N
+        pnlContenido.add(lblTitulo, java.awt.BorderLayout.NORTH);
+
+        pnlTarjetas.setOpaque(false);
+        pnlTarjetas.setLayout(new java.awt.BorderLayout(0, 16));
+
+        pnlTarjetaFiltros.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 18, 16, 18));
+        pnlTarjetaFiltros.setLayout(new java.awt.GridBagLayout());
+
+        lblEtBuscar.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtBuscar.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtBuscar.setText("Buscar por nombre, DNI o código");
+        lblEtBuscar.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 2.6;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 12);
+        pnlTarjetaFiltros.add(lblEtBuscar, gridBagConstraints);
+
+        lblEtSede.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtSede.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtSede.setText("Sede");
+        lblEtSede.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.3;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 12);
+        pnlTarjetaFiltros.add(lblEtSede, gridBagConstraints);
+
+        lblEtDeporte.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtDeporte.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtDeporte.setText("Deporte");
+        lblEtDeporte.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.1;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 12);
+        pnlTarjetaFiltros.add(lblEtDeporte, gridBagConstraints);
+
+        lblEtCategoria.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtCategoria.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtCategoria.setText("Categoría");
+        lblEtCategoria.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 12);
+        pnlTarjetaFiltros.add(lblEtCategoria, gridBagConstraints);
+
+        lblEtEstado.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtEstado.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtEstado.setText("Estado");
+        lblEtEstado.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 4;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 12);
+        pnlTarjetaFiltros.add(lblEtEstado, gridBagConstraints);
+
+        lblEtPago.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtPago.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtPago.setText("Pago");
+        lblEtPago.setName("lblEtTema"); // NOI18N
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 5;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 4, 0);
+        pnlTarjetaFiltros.add(lblEtPago, gridBagConstraints);
+
+        txtBuscar.setToolTipText("Busca por nombre, DNI o código mientras escribes");
+        txtBuscar.setName("txtBuscar"); // NOI18N
+        txtBuscar.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 2.6;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 12);
+        pnlTarjetaFiltros.add(txtBuscar, gridBagConstraints);
+
+        cmbSede.setName("cmbSede"); // NOI18N
+        cmbSede.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.3;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 12);
+        pnlTarjetaFiltros.add(cmbSede, gridBagConstraints);
+
+        cmbDeporte.setName("cmbDeporte"); // NOI18N
+        cmbDeporte.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 2;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.1;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 12);
+        pnlTarjetaFiltros.add(cmbDeporte, gridBagConstraints);
+
+        cmbCategoria.setName("cmbCategoria"); // NOI18N
+        cmbCategoria.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 12);
+        pnlTarjetaFiltros.add(cmbCategoria, gridBagConstraints);
+
+        cmbEstado.setName("cmbEstado"); // NOI18N
+        cmbEstado.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 4;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 12);
+        pnlTarjetaFiltros.add(cmbEstado, gridBagConstraints);
+
+        cmbPago.setName("cmbPago"); // NOI18N
+        cmbPago.setPreferredSize(new java.awt.Dimension(60, 36));
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 5;
+        gridBagConstraints.gridy = 1;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 0.9;
+        pnlTarjetaFiltros.add(cmbPago, gridBagConstraints);
+
+        pnlBotonesFiltro.setOpaque(false);
+        pnlBotonesFiltro.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        btnNueva.setBackground(new java.awt.Color(27, 101, 53));
+        btnNueva.setForeground(new java.awt.Color(255, 255, 255));
+        btnNueva.setText("+ Nueva matrícula");
+        btnNueva.setName("btnNueva"); // NOI18N
+        btnNueva.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNuevaActionPerformed(evt);
+            }
+        });
+        pnlBotonesFiltro.add(btnNueva);
+
+        btnLimpiar.setBackground(new java.awt.Color(250, 249, 245));
+        btnLimpiar.setForeground(new java.awt.Color(27, 101, 53));
+        btnLimpiar.setText("Limpiar filtros");
+        btnLimpiar.setName("btnLimpiar"); // NOI18N
+        btnLimpiar.setOpaque(false);
+        btnLimpiar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLimpiarActionPerformed(evt);
+            }
+        });
+        pnlBotonesFiltro.add(btnLimpiar);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.gridwidth = 3;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(14, 0, 0, 0);
+        pnlTarjetaFiltros.add(pnlBotonesFiltro, gridBagConstraints);
+
+        lblNegAlerta.setText(" ");
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 3;
+        gridBagConstraints.gridy = 2;
+        gridBagConstraints.gridwidth = 3;
+        gridBagConstraints.anchor = java.awt.GridBagConstraints.EAST;
+        gridBagConstraints.weightx = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(14, 0, 0, 0);
+        pnlTarjetaFiltros.add(lblNegAlerta, gridBagConstraints);
+
+        pnlTarjetas.add(pnlTarjetaFiltros, java.awt.BorderLayout.NORTH);
+
+        pnlTarjetaTabla.setLayout(new java.awt.BorderLayout(0, 12));
+
+        pnlBarraSeccion.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        pnlBarraSeccion.setOpaque(false);
+        pnlBarraSeccion.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblSeccion.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblSeccion.setForeground(new java.awt.Color(31, 42, 34));
+        lblSeccion.setText("Alumnos registrados");
+        lblSeccion.setIconTextGap(10);
+        lblSeccion.setName("lblNegSeccion"); // NOI18N
+        pnlBarraSeccion.add(lblSeccion, java.awt.BorderLayout.WEST);
+
+        lblNegConteo.setText("0 alumnos");
+        pnlBarraSeccion.add(lblNegConteo, java.awt.BorderLayout.EAST);
+
+        pnlTarjetaTabla.add(pnlBarraSeccion, java.awt.BorderLayout.NORTH);
+
+        tblAlumnos.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null, null, null}
+            },
+            new String [] {
+                "Código", "Alumno", "DNI", "Sede", "Deporte", "Cat.", "Edad", "Estado", "Datos", "Pago"
+            }
+        ));
+        tblAlumnos.setName("tblAlumnos"); // NOI18N
+        scrAlumnos.setViewportView(tblAlumnos);
+
+        pnlTarjetaTabla.add(scrAlumnos, java.awt.BorderLayout.CENTER);
+
+        pnlPie.setOpaque(false);
+        pnlPie.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        btnAbrir.setBackground(new java.awt.Color(27, 101, 53));
+        btnAbrir.setForeground(new java.awt.Color(255, 255, 255));
+        btnAbrir.setText("Abrir ficha");
+        btnAbrir.setName("btnAbrir"); // NOI18N
+        btnAbrir.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnAbrirActionPerformed(evt);
+            }
+        });
+        pnlPie.add(btnAbrir);
+
+        btnFicha.setBackground(new java.awt.Color(250, 249, 245));
+        btnFicha.setForeground(new java.awt.Color(27, 101, 53));
+        btnFicha.setText("Ficha PDF");
+        btnFicha.setToolTipText("Ficha de Matrícula en PDF del alumno seleccionado");
+        btnFicha.setName("btnFicha"); // NOI18N
+        btnFicha.setOpaque(false);
+        btnFicha.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnFichaActionPerformed(evt);
+            }
+        });
+        pnlPie.add(btnFicha);
+
+        btnCarnetQr.setBackground(new java.awt.Color(250, 249, 245));
+        btnCarnetQr.setForeground(new java.awt.Color(27, 101, 53));
+        btnCarnetQr.setText("Generar carnet");
+        btnCarnetQr.setToolTipText("Carnet digital con código QR: abrir, imprimir o enviar al apoderado");
+        btnCarnetQr.setMargin(new java.awt.Insets(2, 14, 2, 14));
+        btnCarnetQr.setName("btnCarnetQr"); // NOI18N
+        btnCarnetQr.setOpaque(false);
+        btnCarnetQr.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCarnetQrActionPerformed(evt);
+            }
+        });
+        pnlPie.add(btnCarnetQr);
+
+        btnCopiar.setBackground(new java.awt.Color(250, 249, 245));
+        btnCopiar.setForeground(new java.awt.Color(143, 106, 28));
+        btnCopiar.setText("Copiar para Excel");
+        btnCopiar.setName("btnCopiar"); // NOI18N
+        btnCopiar.setOpaque(false);
+        btnCopiar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCopiarActionPerformed(evt);
+            }
+        });
+        pnlPie.add(btnCopiar);
+
+        btnCsv.setBackground(new java.awt.Color(250, 249, 245));
+        btnCsv.setForeground(new java.awt.Color(143, 106, 28));
+        btnCsv.setText("Exportar CSV");
+        btnCsv.setName("btnCsv"); // NOI18N
+        btnCsv.setOpaque(false);
+        btnCsv.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCsvActionPerformed(evt);
+            }
+        });
+        pnlPie.add(btnCsv);
+
+        pnlTarjetaTabla.add(pnlPie, java.awt.BorderLayout.SOUTH);
+
+        pnlTarjetas.add(pnlTarjetaTabla, java.awt.BorderLayout.CENTER);
+
+        pnlContenido.add(pnlTarjetas, java.awt.BorderLayout.CENTER);
+
         fondo.add(pnlContenido, java.awt.BorderLayout.CENTER);
-        getContentPane().setLayout(new java.awt.BorderLayout());
+
         getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
 
         pack();
-        setLocationRelativeTo(null);
-    }
+    }// </editor-fold>//GEN-END:initComponents
 
     private void btnSalirActionPerformed(java.awt.event.ActionEvent evt) {
         Ventanas.cerrarSesion();
@@ -243,6 +513,26 @@ public class RegistroAlumnos extends javax.swing.JFrame {
 
     private void btnAbrirActionPerformed(java.awt.event.ActionEvent evt) {
         abrirSeleccionado();
+    }
+
+    private void btnFichaActionPerformed(java.awt.event.ActionEvent evt) {
+        int f = tblAlumnos.getSelectedRow();
+        if (f < 0) {
+            com.cdtm.erp.ui.ModernDialog.message(this, "Selecciona un alumno de la tabla.", "Directorio",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        AccionesPdf.ficha(this, visibles.get(tblAlumnos.convertRowIndexToModel(f)));
+    }
+
+    private void btnCarnetQrActionPerformed(java.awt.event.ActionEvent evt) {
+        int f = tblAlumnos.getSelectedRow();
+        if (f < 0) {
+            com.cdtm.erp.ui.ModernDialog.message(this, "Selecciona un alumno de la tabla.", "Directorio",
+                    javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        CarnetQrDialog.abrir(this, visibles.get(tblAlumnos.convertRowIndexToModel(f)));
     }
 
     private void btnCopiarActionPerformed(java.awt.event.ActionEvent evt) {
@@ -362,31 +652,45 @@ public class RegistroAlumnos extends javax.swing.JFrame {
         }
     }
 
+    // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAbrir;
-    private javax.swing.JButton btnFicha;
     private javax.swing.JButton btnCarnetQr;
     private javax.swing.JButton btnCopiar;
     private javax.swing.JButton btnCsv;
+    private javax.swing.JButton btnFicha;
     private javax.swing.JButton btnLimpiar;
     private javax.swing.JButton btnMenu;
     private javax.swing.JButton btnNueva;
     private javax.swing.JButton btnSalir;
-    private javax.swing.JComboBox<Opcion> cmbCategoria;
-    private javax.swing.JComboBox<Opcion> cmbDeporte;
-    private javax.swing.JComboBox<Opcion> cmbEstado;
-    private javax.swing.JComboBox<Opcion> cmbPago;
-    private javax.swing.JComboBox<Opcion> cmbSede;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbCategoria;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbDeporte;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbEstado;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbPago;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbSede;
     private javax.swing.JPanel fondo;
+    private javax.swing.JLabel lblEtBuscar;
+    private javax.swing.JLabel lblEtCategoria;
+    private javax.swing.JLabel lblEtDeporte;
+    private javax.swing.JLabel lblEtEstado;
+    private javax.swing.JLabel lblEtPago;
+    private javax.swing.JLabel lblEtSede;
     private javax.swing.JLabel lblLogo;
-    private Tema.PildoraLabel lblNegAlerta;
-    private Tema.PildoraLabel lblNegConteo;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblNegAlerta;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblNegConteo;
+    private javax.swing.JLabel lblSeccion;
     private javax.swing.JLabel lblTitulo;
     private javax.swing.JLabel lblUsuario;
+    private javax.swing.JPanel pnlBarraSeccion;
+    private javax.swing.JPanel pnlBotonesFiltro;
     private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCabeceraDer;
     private javax.swing.JPanel pnlContenido;
-    private javax.swing.JPanel pnlTarjetaFiltros;
-    private javax.swing.JPanel pnlTarjetaTabla;
+    private javax.swing.JPanel pnlPie;
+    private javax.swing.JPanel pnlTarjetas;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlTarjetaFiltros;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlTarjetaTabla;
     private javax.swing.JScrollPane scrAlumnos;
     private javax.swing.JTable tblAlumnos;
     private javax.swing.JTextField txtBuscar;
+    // End of variables declaration//GEN-END:variables
 }

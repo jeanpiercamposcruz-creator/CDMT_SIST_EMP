@@ -301,7 +301,8 @@ public final class Tema {
     /** Tarjeta marfil redondeada con borde fino y una sombra apenas insinuada. Rellena con {@code getBackground()}. */
     public static class Tarjeta extends JPanel {
 
-        private final int arc;
+        private int arc;
+        private int anchoFijo;
 
         public Tarjeta() {
             this(new BorderLayout());
@@ -317,6 +318,32 @@ public final class Tema {
             setOpaque(false);
             setBackground(FONDO_TARJETA);
             setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        }
+
+        public int getArc() {
+            return arc;
+        }
+
+        /** Radio de las esquinas (20 por defecto; 50 deja la tarjeta en forma de cápsula). */
+        public void setArc(int arc) {
+            this.arc = arc;
+            repaint();
+        }
+
+        public int getAnchoFijo() {
+            return anchoFijo;
+        }
+
+        /** Ancho preferido fijo en px; 0 (por defecto) deja que lo calcule el contenido. */
+        public void setAnchoFijo(int anchoFijo) {
+            this.anchoFijo = anchoFijo;
+            revalidate();
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension d = super.getPreferredSize();
+            return anchoFijo > 0 ? new Dimension(anchoFijo, d.height) : d;
         }
 
         @Override
@@ -342,9 +369,9 @@ public final class Tema {
      */
     public static final class TarjetaResumen extends Tarjeta {
 
-        private final String icono;
-        private final String etiqueta;
-        private final Color suave;
+        private String icono;
+        private String etiqueta;
+        private Color suave;
         private Color acento;
         private Color colorIcono;
         private String valor = "\u2014";
@@ -358,6 +385,51 @@ public final class Tema {
             this.suave = suave;
             setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
             getAccessibleContext().setAccessibleName(etiqueta);
+        }
+
+        /** Constructor sin argumentos: el diseñador la crea así y luego fija icono, etiqueta y colores. */
+        public TarjetaResumen() {
+            this("caja", "", VERDE, MENTA);
+        }
+
+        public String getIcono() {
+            return icono;
+        }
+
+        /** Nombre del icono SVG de la cápsula izquierda (ver {@link IconoSvg}). */
+        public void setIcono(String icono) {
+            this.icono = icono;
+            repaint();
+        }
+
+        public String getEtiqueta() {
+            return etiqueta;
+        }
+
+        public void setEtiqueta(String etiqueta) {
+            this.etiqueta = etiqueta;
+            getAccessibleContext().setAccessibleName(etiqueta);
+            repaint();
+        }
+
+        public Color getAcento() {
+            return acento;
+        }
+
+        /** Color de la cifra (y del icono, si no se fijó uno propio). */
+        public void setAcento(Color acento) {
+            this.acento = acento;
+            repaint();
+        }
+
+        public Color getSuave() {
+            return suave;
+        }
+
+        /** Color de fondo de la cápsula del icono. */
+        public void setSuave(Color suave) {
+            this.suave = suave;
+            repaint();
         }
 
         /** Color propio del icono cuando difiere del de la cifra (p. ej. dorado de marca vs dorado legible). */
@@ -425,9 +497,53 @@ public final class Tema {
     }
 
     /** Etiqueta en cápsula (resúmenes y totales): fondo suave, texto del tono de la familia. */
+    /** Campo del lector de carnets: muestra su ayuda en gris mientras esta vacio. */
+    public static class CampoEscaner extends javax.swing.JTextField {
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (getText().isEmpty()) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                calidad(g2);
+                g2.setColor(TEXTO_SUAVE);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                Insets in = getInsets();
+                g2.drawString("Escanear QR, c\u00f3digo ID o DNI...", in.left, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+                g2.dispose();
+            }
+        }
+    }
+
+    /** Caja de foto con el mismo marco redondeado que los campos de texto. */
+    public static class FotoRedondeada extends JLabel {
+
+        public FotoRedondeada() {
+            super("", SwingConstants.CENTER);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            calidad(g);
+            g.setColor(FONDO_INPUT);
+            g.fill(new java.awt.geom.RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 18, 18));
+            g.setColor(BORDE_INPUT);
+            g.draw(new java.awt.geom.RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, 18, 18));
+            g.dispose();
+            super.paintComponent(g0);
+        }
+    }
+
     public static class PildoraLabel extends JLabel {
 
         private Color fondo;
+
+        /** Constructor sin argumentos para que el disenador de formularios pueda instanciarla. */
+        public PildoraLabel() {
+            this(" ", ARENA, TEXTO);
+        }
 
         public PildoraLabel(String texto, Color fondo, Color fg) {
             super(texto, SwingConstants.CENTER);
@@ -438,6 +554,16 @@ public final class Tema {
             putClientProperty("tema.fuente", Estilo.negrita(12.5f));
             setFont(Estilo.negrita(12.5f));
             setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
+        }
+
+        public Color getFondo() {
+            return fondo;
+        }
+
+        /** Color de la cápsula (el del texto es la propiedad {@code foreground}). */
+        public void setFondo(Color fondo) {
+            this.fondo = fondo;
+            repaint();
         }
 
         public void setEstilo(String texto, Color fondo, Color fg) {
@@ -1332,42 +1458,49 @@ public final class Tema {
      * ancho del viewport, se estira con la ventana cuando su altura preferida cabe y solo desplaza cuando no cabe (p. ej.
      * en un portátil de 1366×768). Deja el margen inferior transparente de {@link #MARGEN_INFERIOR} bajo las tarjetas.
      */
-    public static JScrollPane envolverEnScroll(final JComponent hoja) {
-        class Contenedor extends JPanel implements javax.swing.Scrollable {
-            Contenedor() {
-                super(new BorderLayout());
-                setOpaque(false);
-                setBorder(BorderFactory.createEmptyBorder(0, 0, MARGEN_INFERIOR, 0));
-                add(hoja, BorderLayout.CENTER);
-            }
+    /**
+     * Hoja de contenido dentro de un scroll vertical: sigue el ancho del viewport y deja
+     * {@link #MARGEN_INFERIOR} px libres al pie. Es una clase con nombre para poder colocarla desde el diseñador.
+     */
+    public static class HojaScroll extends JPanel implements javax.swing.Scrollable {
 
-            @Override
-            public Dimension getPreferredScrollableViewportSize() {
-                return getPreferredSize();
-            }
-
-            @Override
-            public int getScrollableUnitIncrement(java.awt.Rectangle r, int o, int d) {
-                return 16;
-            }
-
-            @Override
-            public int getScrollableBlockIncrement(java.awt.Rectangle r, int o, int d) {
-                return Math.max(16, r.height - 32);
-            }
-
-            @Override
-            public boolean getScrollableTracksViewportWidth() {
-                return true;
-            }
-
-            @Override
-            public boolean getScrollableTracksViewportHeight() {
-                Container p = getParent();
-                return p != null && p.getHeight() >= getPreferredSize().height;
-            }
+        public HojaScroll() {
+            super(new BorderLayout());
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(0, 0, MARGEN_INFERIOR, 0));
         }
-        JScrollPane sp = new JScrollPane(new Contenedor(),
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle r, int o, int d) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle r, int o, int d) {
+            return Math.max(16, r.height - 32);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            Container p = getParent();
+            return p != null && p.getHeight() >= getPreferredSize().height;
+        }
+    }
+
+    public static JScrollPane envolverEnScroll(final JComponent hoja) {
+        HojaScroll contenedor = new HojaScroll();
+        contenedor.add(hoja, BorderLayout.CENTER);
+        JScrollPane sp = new JScrollPane(contenedor,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         sp.setOpaque(false);
         sp.getViewport().setOpaque(false);

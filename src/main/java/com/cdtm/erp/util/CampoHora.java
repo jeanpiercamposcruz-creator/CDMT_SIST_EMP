@@ -10,6 +10,11 @@ import javax.swing.text.MaskFormatter;
 /** Campo de hora con mascara hh:mm (24 horas). */
 public class CampoHora extends JFormattedTextField {
 
+    /** Constructor sin argumentos: el diseñador lo crea así y la ventana fija la hora al abrirse. */
+    public CampoHora() {
+        this("00:00");
+    }
+
     public CampoHora(String inicial) {
         super(mascara());
         Estilo.campo(this);

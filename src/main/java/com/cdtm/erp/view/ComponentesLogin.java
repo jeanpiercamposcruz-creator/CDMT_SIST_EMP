@@ -52,7 +52,7 @@ import javax.swing.plaf.basic.BasicButtonUI;
  * campos redondeados, botón con barra de progreso y la transición crossfade entre vistas.
  * Todo se dibuja con Java2D (sin librerías externas) y se anima con {@link javax.swing.Timer} a ~60 FPS.
  */
-final class ComponentesLogin {
+public final class ComponentesLogin {
 
     // Paleta institucional
     static final Color ESMERALDA = new Color(0x1B6535);
@@ -206,19 +206,25 @@ final class ComponentesLogin {
 
     /** Pequeña barra dorada, acento institucional bajo el logo o el título. */
     static JComponent acentoDorado() {
-        JComponent c = new JComponent() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                suavizarGraficos(g2);
-                g2.setColor(DORADO);
-                g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), getHeight(), getHeight()));
-                g2.dispose();
-            }
-        };
-        c.setPreferredSize(new Dimension(40, 3));
-        c.setMinimumSize(new Dimension(40, 3));
-        return c;
+        return new AcentoDorado();
+    }
+
+    /** La barra dorada como clase con nombre, para poder colocarla desde el diseñador de formularios. */
+    public static final class AcentoDorado extends JComponent {
+
+        public AcentoDorado() {
+            setPreferredSize(new Dimension(40, 3));
+            setMinimumSize(new Dimension(40, 3));
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            suavizarGraficos(g2);
+            g2.setColor(DORADO);
+            g2.fill(new RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), getHeight(), getHeight()));
+            g2.dispose();
+        }
     }
 
     // ------------------------------------------------------------------ transición numérica
@@ -261,11 +267,11 @@ final class ComponentesLogin {
     // ------------------------------------------------------------------ fondo
 
     /** Degradado institucional con ondas y curvas vectoriales sutiles, cacheado por tamaño. */
-    static final class Fondo extends JPanel {
+    public static final class Fondo extends JPanel {
 
         private BufferedImage cache;
 
-        Fondo() {
+        public Fondo() {
             super(new GridBagLayout());
             setOpaque(true);
             setBackground(PROFUNDO);
@@ -354,7 +360,7 @@ final class ComponentesLogin {
      * Tarjeta central: sombra difusa, borde fino y esquinas redondeadas. Admite una animación de
      * entrada/salida (opacidad + desplazamiento vertical) dibujando una foto de sí misma.
      */
-    static final class Tarjeta extends JPanel {
+    public static final class Tarjeta extends JPanel {
 
         static final int SOMBRA = 36;
         private static final int CAPAS_SOMBRA = 18;
@@ -366,7 +372,7 @@ final class ComponentesLogin {
         private int fotoAncho;
         private int fotoAlto;
 
-        Tarjeta() {
+        public Tarjeta() {
             super(new BorderLayout());
             setOpaque(false);
         }
@@ -442,7 +448,7 @@ final class ComponentesLogin {
      * Contenedor de vistas superpuestas: solo una es visible y el cambio entre ellas se hace con un
      * crossfade (con un leve desplazamiento vertical) sin salir de la tarjeta.
      */
-    static final class Crossfade extends JPanel {
+    public static final class Crossfade extends JPanel {
 
         private JComponent actual;
         private BufferedImage fotoSaliente;
@@ -450,9 +456,14 @@ final class ComponentesLogin {
         private double avance;
         private boolean animando;
 
-        Crossfade() {
+        public Crossfade() {
             super(null);
             setOpaque(false);
+        }
+
+        /** Marca como vista activa una que ya viene colocada desde el diseño del formulario. */
+        void establecerActual(JComponent vista) {
+            actual = vista;
         }
 
         void agregarVista(JComponent vista, boolean activa) {
@@ -566,16 +577,32 @@ final class ComponentesLogin {
      * Envuelve un campo de texto en un contenedor redondeado (arco 12) con fondo suave, padding cómodo y un
      * borde que cambia suavemente a verde esmeralda al recibir el foco. Admite un accesorio a la derecha.
      */
-    static final class CampoRedondeado extends JPanel {
+    public static final class CampoRedondeado extends JPanel {
 
-        private final JTextField campo;
+        private JTextField campo;
         private final Transicion foco = new Transicion(170, this::repaint);
 
-        CampoRedondeado(JTextField campo, JComponent accesorio) {
+        public CampoRedondeado() {
             super(new BorderLayout(8, 0));
-            this.campo = campo;
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(11, 14, 11, 12));
+        }
+
+        CampoRedondeado(JTextField campo, JComponent accesorio) {
+            this();
+            add(campo, BorderLayout.CENTER);
+            if (accesorio != null) {
+                add(accesorio, BorderLayout.EAST);
+            }
+            enlazar(campo);
+        }
+
+        /**
+         * Da estilo al campo y escucha su foco. Lo usa el formulario, que ya coloca el campo (y el ojo) dentro
+         * del contenedor desde el diseño.
+         */
+        void enlazar(JTextField campo) {
+            this.campo = campo;
             campo.setOpaque(false);
             campo.setBorder(null);
             campo.setFont(Estilo.normal(14));
@@ -584,10 +611,6 @@ final class ComponentesLogin {
             campo.setSelectionColor(new Color(0xBFE0CC));
             campo.setSelectedTextColor(TEXTO);
             campo.setDisabledTextColor(MUTED);
-            add(campo, BorderLayout.CENTER);
-            if (accesorio != null) {
-                add(accesorio, BorderLayout.EAST);
-            }
             campo.addFocusListener(new FocusAdapter() {
                 @Override
                 public void focusGained(FocusEvent e) {
@@ -620,7 +643,7 @@ final class ComponentesLogin {
             int w = getWidth();
             int h = getHeight();
             float f = foco.valor();
-            boolean activo = campo.isEnabled();
+            boolean activo = campo == null || campo.isEnabled();
             Color fondo = mezclar(CAMPO, Color.WHITE, 0.6f * f);
             Color borde = mezclar(BORDE_CAMPO, ESMERALDA, f);
             if (!activo) {
@@ -642,18 +665,16 @@ final class ComponentesLogin {
     }
 
     /** Ícono vectorial (Graphics2D) para mostrar u ocultar el contenido de un campo de contraseña. */
-    static final class BotonOjo extends JComponent {
+    public static final class BotonOjo extends JComponent {
 
         private static final int TAM = 20;
 
-        private final JPasswordField campo;
-        private final char ecoOriginal;
+        private JPasswordField campo;
+        private char ecoOriginal;
         private final Transicion hover = new Transicion(130, this::repaint);
         private boolean claveVisible;
 
-        BotonOjo(JPasswordField campo) {
-            this.campo = campo;
-            this.ecoOriginal = campo.getEchoChar();
+        public BotonOjo() {
             setOpaque(false);
             setFocusable(false);
             setPreferredSize(new Dimension(24, 24));
@@ -679,7 +700,21 @@ final class ComponentesLogin {
             });
         }
 
+        BotonOjo(JPasswordField campo) {
+            this();
+            enlazar(campo);
+        }
+
+        /** Enlaza el campo de contraseña que este ojo muestra u oculta. */
+        void enlazar(JPasswordField campo) {
+            this.campo = campo;
+            this.ecoOriginal = campo.getEchoChar();
+        }
+
         private void alternar() {
+            if (campo == null) {
+                return;
+            }
             claveVisible = !claveVisible;
             campo.setEchoChar(claveVisible ? (char) 0 : ecoOriginal);
             setToolTipText(claveVisible ? "Ocultar contraseña" : "Mostrar contraseña");
@@ -689,7 +724,7 @@ final class ComponentesLogin {
 
         /** Vuelve a ocultar el contenido (al limpiar o salir del formulario). */
         void ocultar() {
-            if (claveVisible) {
+            if (claveVisible && campo != null) {
                 claveVisible = false;
                 campo.setEchoChar(ecoOriginal);
                 setToolTipText("Mostrar contraseña");
@@ -715,13 +750,17 @@ final class ComponentesLogin {
      * Botón principal: hover suave y, al "cargar", una barra de progreso interna (fondo verde claro que se rellena
      * de izquierda a derecha en esmeralda).
      */
-    static final class BotonProgreso extends JButton {
+    public static final class BotonProgreso extends JButton {
 
         private final Transicion hover = new Transicion(150, this::repaint);
         private double progreso;
         private boolean cargando;
         private String textoOriginal;
         private Timer temporizador;
+
+        public BotonProgreso() {
+            this("");
+        }
 
         BotonProgreso(String texto) {
             super(texto);
@@ -860,7 +899,11 @@ final class ComponentesLogin {
     }
 
     /** Enlace discreto: sin borde ni fondo, se subraya al pasar el cursor o recibir el foco. */
-    static final class Enlace extends JButton {
+    public static final class Enlace extends JButton {
+
+        public Enlace() {
+            this("");
+        }
 
         Enlace(String texto) {
             super(texto);

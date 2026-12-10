@@ -91,12 +91,6 @@ public class VentasIndumentaria extends JFrame {
         "Efectivo", "Tarjeta", "Yape / Plin", "Transferencia"
     };
 
-    // Cabecera
-    private final JLabel lblLogo = new JLabel();
-    private final JLabel lblUsuario = new JLabel();
-    private final JButton btnMenu = crearBotonContorno("\u2190 Men\u00fa", Tema.VERDE);
-    private final JButton btnSalir = crearBotonContorno("Salir", Tema.VERDE);
-    private final JComboBox<Opcion> cmbSede = new JComboBox<>();
 
     // Estado POS
     private String categoriaActiva = Producto.CAT_UNIFORMES;
@@ -106,10 +100,7 @@ public class VentasIndumentaria extends JFrame {
     private final List<VentaDetalle> carrito = new ArrayList<>();
 
     // Panel izquierdo: búsqueda, categorías, grilla de productos y carrito
-    private final JTextField txtBuscar = new JTextField();
     private final Tema.Pestanas tabsCategorias = new Tema.Pestanas();
-    private JScrollPane spProds;
-    private final JPanel pnlProductosGrid = new JPanel(new GridLayout(0, 4, 10, 10));
     private final ModeloSoloLectura modCarrito = new ModeloSoloLectura(
             "Producto", "Cantidad", "Precio Unit.", "Subtotal", "Acciones");
     private final JTable tblCarrito = new JTable(modCarrito) {
@@ -118,26 +109,17 @@ public class VentasIndumentaria extends JFrame {
             return c == 1;
         }
     };
-    private final Tema.PildoraLabel lblTotalCarrito = new Tema.PildoraLabel(
-            "Total de Venta:   S/ 0.00", Tema.MENTA, Tema.VERDE);
 
     // Panel derecho: cliente, medio de pago, recibido/vuelto, registrar
-    private final JTextField txtClienteNombre = new JTextField("P\u00fablico General");
     /** Registro completo del alumno elegido (correo, celular, disciplina); se limpia al borrar el campo o cancelar. */
     private Alumno alumnoSeleccionado;
-    private final Campo txtClienteDoc = new Campo().longitud(15);
     private final List<TarjetaPago> tarjetasPago = new ArrayList<>();
     private final Campo txtMontoRecibido = new Campo("0.00").decimal();
     private final JLabel lblVuelto = new JLabel("S/ 0.00");
-    private final JLabel lblEstadoVenta = new JLabel("Agrega productos para iniciar una venta");
-    private final JLabel lblTotalResumen = new JLabel("Total: S/ 0.00");
-    private final JLabel lblDescuentoResumen = new JLabel("");
     private final CardLayout cardsPago = new CardLayout();
     private final JPanel pnlDetallePago = new JPanel(cardsPago);
     private final List<JLabel> lblsMontoPago = new ArrayList<>();
-    private JButton btnConsultar;
     private final JLabel lblQr = new JLabel("", SwingConstants.CENTER);
-    private final JLabel lblDiagDoc = new JLabel(" ");
     private final JLabel lblTitularYape = new JLabel();
     private final JPanel slotVerifYape = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
     private final JPanel slotBadgeYape = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
@@ -145,17 +127,96 @@ public class VentasIndumentaria extends JFrame {
     private final JPanel pnlVerif = new JPanel(new BorderLayout(0, 8));
     private final JLabel lblBadgeVerif = new JLabel("", SwingConstants.CENTER);
     private final JCheckBox chkVerificado = new JCheckBox("Pago verificado en cuenta/celular");
-    private final JButton btnRegistrarVenta = crearBotonRelleno("Registrar Venta y Emitir Comprobante", Tema.VERDE);
 
-    // Barra inferior
-    private final Tema.PildoraLabel lblVentasDia = new Tema.PildoraLabel(
-            "Ventas del d\u00eda: S/ 0.00", Tema.MENTA, Tema.VERDE);
-    private final JLabel lblReloj = new JLabel();
     private final Timer timerReloj;
 
     public VentasIndumentaria() {
-        super("ERP \u00b7 Consorcio Deportivo Madrid Trujillo \u2014 Punto de Venta (POS)");
-        construirInterfaz();
+        initComponents();
+        // Detalles que el diseñador no puede representar: filtros de escritura, textos que salen de la
+        // base, fuentes fraccionarias y la tabla del carrito, que es una subclase anónima.
+        txtClienteDoc.longitud(15);
+        lblComprobante.setText("N° de comprobante " + Venta.SERIE_DEFECTO + ": " + Correlativos.PENDIENTE);
+        lblTotalCarrito.setFont(Estilo.negrita(15f));
+        lblTotalCarrito.putClientProperty("tema.fuente", Estilo.negrita(15f));
+        tblCarrito.setName("tblCarrito");
+        spCarrito.setViewportView(tblCarrito);
+        spCarrito.getViewport().setBackground(Color.WHITE);
+        spProds.getVerticalScrollBar().setUnitIncrement(18);
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                renderizarProductos();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                renderizarProductos();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                renderizarProductos();
+            }
+        });
+        txtClienteNombre.getDocument().addDocumentListener(new DocumentListener() {
+            private void revisar() {
+                if (txtClienteNombre.getText().trim().isEmpty()) {
+                    alumnoSeleccionado = null;
+                }
+            }
+
+            @Override
+            public void insertUpdate(DocumentEvent ev) {
+                revisar();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent ev) {
+                revisar();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent ev) {
+                revisar();
+            }
+        });
+
+        // Categorías como píldora deslizante: no es un JTabbedPane y el contenido lo gestiona este módulo.
+        tabsCategorias.ocultarContenido();
+        for (String cat : CATEGORIAS) {
+            tabsCategorias.addTab(Producto.CAT_IMPLEMENTOS.equals(cat) ? "Implementos" : cat, new JPanel());
+        }
+        tabsCategorias.addChangeListener(e -> {
+            int i = tabsCategorias.getSelectedIndex();
+            if (i >= 0 && i < CATEGORIAS.length && !CATEGORIAS[i].equals(categoriaActiva)) {
+                categoriaActiva = CATEGORIAS[i];
+                txtBuscar.setText("");
+                renderizarProductos();
+            }
+        });
+        hojaCatalogo.add(tabsCategorias, BorderLayout.NORTH);
+
+        // Cabeceras de sección (una lleva su propio botón) y tarjetas de medio de pago.
+        JButton btnElegirAlumno = crearBotonContorno("Elegir alumno...", Tema.DORADO_OSC);
+        btnElegirAlumno.addActionListener(e -> seleccionarAlumnoCliente());
+        pnlCliente.add(Tema.barraSeccion("Datos del Cliente (Comprobante)", btnElegirAlumno), BorderLayout.NORTH);
+        pnlMedio.add(Tema.barraSeccion("Medio de Pago", null), BorderLayout.NORTH);
+        pnlCarrito.add(Tema.barraSeccion("Productos en Venta", null), BorderLayout.NORTH);
+        tarjetasPago.clear();
+        for (String m : MEDIOS_PAGO) {
+            TarjetaPago tp = new TarjetaPago(m);
+            tarjetasPago.add(tp);
+            gridMedios.add(tp);
+        }
+
+        // Los cuatro bloques de cobro van superpuestos: el diseñador sólo puede mostrar uno a la vez.
+        pnlDetallePago.setOpaque(false);
+        pnlDetallePago.add(crearBloqueEfectivo(), "Efectivo");
+        pnlDetallePago.add(crearBloquePago(false), "Yape / Plin");
+        pnlDetallePago.add(crearBloquePago(null), "Tarjeta");
+        pnlDetallePago.add(crearBloquePago(true), "Transferencia");
+        colDer.add(pnlDetallePago, BorderLayout.CENTER);
+
         Marco.instalar(this, btnMenu, btnSalir, lblLogo, lblUsuario, this::refrescar);
         aplicarTema();
         configurarTablaCarrito();
@@ -175,258 +236,8 @@ public class VentasIndumentaria extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    // =========================================================================
-    // CONSTRUCCIÓN DE LA INTERFAZ
-    // =========================================================================
-
-    private void construirInterfaz() {
-        JPanel fondo = Tema.lienzo();
-        fondo.add(crearCabeceraPOS(), BorderLayout.NORTH);
-
-        JPanel cuerpo = new JPanel(new BorderLayout(0, 12));
-        cuerpo.setOpaque(false);
-        cuerpo.setBorder(BorderFactory.createEmptyBorder(14, 22, Tema.MARGEN_INFERIOR, 22));
-
-        // Área central de 2 columnas
-        JPanel centro = new JPanel(new GridBagLayout());
-        centro.setOpaque(false);
-        GridBagConstraints g = new GridBagConstraints();
-        g.fill = GridBagConstraints.BOTH;
-        g.weighty = 1.0;
-
-        g.gridx = 0;
-        g.weightx = 0.52;
-        g.insets = new Insets(0, 0, 0, 14);
-        centro.add(crearPanelIzquierdo(), g);
-
-        g.gridx = 1;
-        g.weightx = 0.48;
-        g.insets = new Insets(0, 0, 0, 0);
-        centro.add(crearPanelDerecho(), g);
-
-        cuerpo.add(centro, BorderLayout.CENTER);
-        cuerpo.add(crearBarraInferior(), BorderLayout.SOUTH);
-        fondo.add(cuerpo, BorderLayout.CENTER);
-        setContentPane(fondo);
-    }
-
-    /** Marco.instalar aplica el estilo antiguo a todo el árbol: aquí se impone la paleta cálida. */
-    private void aplicarTema() {
-        Tema.pulir(getContentPane());
-        spProds.setBorder(BorderFactory.createEmptyBorder());
-        spProds.getViewport().setOpaque(true);
-        spProds.getViewport().setBackground(Tema.FONDO_TARJETA);
-        spProds.setBackground(Tema.FONDO_TARJETA);
-    }
-
-    private JPanel crearCabeceraPOS() {
-        lblLogo.setIcon(Estilo.logo(38));
-        JPanel cab = Tema.cabecera(lblLogo, lblUsuario, btnMenu, btnSalir);
-        BorderLayout bl = (BorderLayout) cab.getLayout();
-
-        // Logo + título del módulo a la izquierda
-        cab.remove(lblLogo);
-        JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        izq.setOpaque(false);
-        izq.add(lblLogo);
-        JLabel sep = new JLabel("|");
-        sep.setForeground(Tema.BORDE_INPUT);
-        izq.add(sep);
-        JLabel tit = new JLabel("Punto de Venta");
-        tit.setName("lblHPuntoVenta");
-        tit.setForeground(Tema.VERDE_OSC);
-        izq.add(tit);
-        cab.add(izq, BorderLayout.WEST);
-
-        // Controles propios del POS (sede y caja) a la izquierda del usuario
-        JPanel der = (JPanel) bl.getLayoutComponent(BorderLayout.EAST);
-        cmbSede.setPreferredSize(new Dimension(160, 34));
-        cmbSede.addActionListener(e -> actualizarVentasDelDia());
-        Tema.PildoraLabel lblCaja = new Tema.PildoraLabel("Caja: 01 (Abierta)", Tema.MENTA, Tema.VERDE);
-        der.add(Tema.etiqueta("Sede:"), 0);
-        der.add(cmbSede, 1);
-        der.add(lblCaja, 2);
-        return cab;
-    }
-
-    // -------------------------------------------------------------------------
-    // PANEL IZQUIERDO: BUSCADOR, CATEGORÍAS, CATÁLOGO Y CARRITO
-    // -------------------------------------------------------------------------
-
-    private JPanel crearPanelIzquierdo() {
-        JPanel izq = new JPanel(new BorderLayout(0, 12));
-        izq.setOpaque(false);
-
-        // Tarjeta del buscador
-        JPanel pBusq = new Tema.Tarjeta(new BorderLayout(10, 0));
-        pBusq.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 12));
-        JLabel lBusq = new JLabel("Buscar:");
-        lBusq.setName("lblNegBusq");
-        lBusq.setForeground(Tema.VERDE_OSC);
-        txtBuscar.setToolTipText("Buscar producto o servicio por nombre o c\u00f3digo (Enter agrega el primero)");
-        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                renderizarProductos();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                renderizarProductos();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                renderizarProductos();
-            }
-        });
-        txtBuscar.addActionListener(e -> agregarPrimerResultadoBusqueda());
-        txtBuscar.setToolTipText("Producto por nombre/c\u00f3digo, o escanea CDTM:<id> para asignar alumno (F2)");
-        JButton btnLimpiarBusq = crearBotonContorno("Limpiar", Tema.TEXTO_SUAVE);
-        btnLimpiarBusq.addActionListener(e -> {
-            txtBuscar.setText("");
-            txtBuscar.requestFocusInWindow();
-        });
-        pBusq.add(lBusq, BorderLayout.WEST);
-        pBusq.add(txtBuscar, BorderLayout.CENTER);
-        pBusq.add(btnLimpiarBusq, BorderLayout.EAST);
-        izq.add(pBusq, BorderLayout.NORTH);
-
-        // Tarjeta principal: categorías + grilla de productos + carrito
-        JPanel hoja = new Tema.Tarjeta(new BorderLayout(0, 12));
-        hoja.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
-
-        // 1) Categorías como píldora deslizante (el contenido de abajo lo gestiona este módulo)
-        tabsCategorias.ocultarContenido();
-        for (String cat : CATEGORIAS) {
-            tabsCategorias.addTab(Producto.CAT_IMPLEMENTOS.equals(cat) ? "Implementos" : cat, new JPanel());
-        }
-        tabsCategorias.addChangeListener(e -> {
-            int i = tabsCategorias.getSelectedIndex();
-            if (i >= 0 && i < CATEGORIAS.length && !CATEGORIAS[i].equals(categoriaActiva)) {
-                categoriaActiva = CATEGORIAS[i];
-                txtBuscar.setText("");
-                renderizarProductos();
-            }
-        });
-        hoja.add(tabsCategorias, BorderLayout.NORTH);
-
-        // 2) Grilla de productos scrollable
-        pnlProductosGrid.setOpaque(false);
-        pnlProductosGrid.setBorder(BorderFactory.createEmptyBorder(4, 2, 4, 2));
-        JPanel wrapGrid = new JPanel(new BorderLayout());
-        wrapGrid.setOpaque(false);
-        wrapGrid.add(pnlProductosGrid, BorderLayout.NORTH);
-        spProds = new JScrollPane(wrapGrid);
-        spProds.setBorder(BorderFactory.createEmptyBorder());
-        spProds.getVerticalScrollBar().setUnitIncrement(18);
-        hoja.add(spProds, BorderLayout.CENTER);
-
-        // 3) Carrito ("Productos en Venta")
-        JPanel pnlCarrito = new JPanel(new BorderLayout(0, 0));
-        pnlCarrito.setOpaque(false);
-        pnlCarrito.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Tema.SEPARADOR),
-                BorderFactory.createEmptyBorder(10, 0, 0, 0)));
-        pnlCarrito.setPreferredSize(new Dimension(100, 212));
-        pnlCarrito.add(Tema.barraSeccion("Productos en Venta", null), BorderLayout.NORTH);
-
-        tblCarrito.setName("tblCarrito");
-        pnlCarrito.add(Estilo.scroll(tblCarrito, 110), BorderLayout.CENTER);
-
-        JPanel pieCarrito = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        pieCarrito.setOpaque(false);
-        pieCarrito.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-        lblTotalCarrito.setFont(Estilo.negrita(15f));
-        lblTotalCarrito.putClientProperty("tema.fuente", Estilo.negrita(15f));
-        pieCarrito.add(lblTotalCarrito);
-        pnlCarrito.add(pieCarrito, BorderLayout.SOUTH);
-
-        hoja.add(pnlCarrito, BorderLayout.SOUTH);
-        izq.add(hoja, BorderLayout.CENTER);
-        return izq;
-    }
-
-    // -------------------------------------------------------------------------
-    // PANEL DERECHO: CLIENTE, MEDIO DE PAGO, RECIBIDO/VUELTO Y REGISTRAR
-    // -------------------------------------------------------------------------
-
-    private JPanel crearPanelDerecho() {
-        JPanel der = new Tema.Tarjeta(new BorderLayout(0, 14));
-        der.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-
-        // 1) Bloque superior: Cliente + Medio de Pago
-        JPanel norte = new JPanel(new BorderLayout(0, 14));
-        norte.setOpaque(false);
-
-        // Cliente para el comprobante
-        JPanel pnlCliente = new JPanel(new BorderLayout(0, 4));
-        pnlCliente.setOpaque(false);
-        JButton btnElegirAlumno = crearBotonContorno("Elegir alumno...", Tema.DORADO_OSC);
-        btnElegirAlumno.addActionListener(e -> seleccionarAlumnoCliente());
-        pnlCliente.add(Tema.barraSeccion("Datos del Cliente (Comprobante)", btnElegirAlumno), BorderLayout.NORTH);
-
-        JPanel gridCli = new JPanel(new GridLayout(1, 2, 10, 0));
-        gridCli.setOpaque(false);
-        txtClienteNombre.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void revisar() {
-                if (txtClienteNombre.getText().trim().isEmpty()) {
-                    alumnoSeleccionado = null;
-                }
-            }
-
-            @Override
-            public void insertUpdate(javax.swing.event.DocumentEvent ev) {
-                revisar();
-            }
-
-            @Override
-            public void removeUpdate(javax.swing.event.DocumentEvent ev) {
-                revisar();
-            }
-
-            @Override
-            public void changedUpdate(javax.swing.event.DocumentEvent ev) {
-                revisar();
-            }
-        });
-        gridCli.add(campo("Nombre / Raz\u00f3n social", txtClienteNombre));
-        btnConsultar = crearBotonContorno("Consultar", Tema.VERDE);
-        btnConsultar.setToolTipText("Consultar DNI (8) / RUC (11)");
-        btnConsultar.addActionListener(e -> consultarDocumento());
-        txtClienteDoc.addActionListener(e -> consultarDocumento());
-        JPanel filaDoc = new JPanel(new BorderLayout(6, 0));
-        filaDoc.setOpaque(false);
-        filaDoc.add(txtClienteDoc, BorderLayout.CENTER);
-        filaDoc.add(btnConsultar, BorderLayout.EAST);
-        filaDoc.add(lblDiagDoc, BorderLayout.SOUTH);
-        gridCli.add(campo("DNI / RUC (opcional)", filaDoc));
-        pnlCliente.add(gridCli, BorderLayout.CENTER);
-        JLabel lblComprobante = Tema.etiqueta("N\u00b0 de comprobante " + Venta.SERIE_DEFECTO + ": "
-                + Correlativos.PENDIENTE);
-        lblComprobante.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-        pnlCliente.add(lblComprobante, BorderLayout.SOUTH);
-        norte.add(pnlCliente, BorderLayout.NORTH);
-
-        // Medio de Pago (4 tarjetas)
-        JPanel pnlMedio = new JPanel(new BorderLayout(0, 0));
-        pnlMedio.setOpaque(false);
-        pnlMedio.add(Tema.barraSeccion("Medio de Pago", null), BorderLayout.NORTH);
-
-        JPanel gridMedios = new JPanel(new GridLayout(1, 4, 8, 0));
-        gridMedios.setOpaque(false);
-        gridMedios.setPreferredSize(new Dimension(100, 52));
-        tarjetasPago.clear();
-        for (String m : MEDIOS_PAGO) {
-            TarjetaPago tp = new TarjetaPago(m);
-            tarjetasPago.add(tp);
-            gridMedios.add(tp);
-        }
-        pnlMedio.add(gridMedios, BorderLayout.CENTER);
-        norte.add(pnlMedio, BorderLayout.CENTER);
-        der.add(norte, BorderLayout.NORTH);
-
-        // 2) Centro: bloque menta de Monto Recibido y Vuelto
+    /** Bloque de cobro en efectivo: monto recibido, vuelto y botones de denominación. */
+    private JPanel crearBloqueEfectivo() {
         JPanel pnlMonto = new Bloque(new GridBagLayout(), Tema.MENTA);
         pnlMonto.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         GridBagConstraints gm = new GridBagConstraints();
@@ -498,43 +309,563 @@ public class VentasIndumentaria extends JFrame {
         gm.gridx = 0;
         gm.gridwidth = 2;
         pnlMonto.add(filaDen, gm);
-
-        pnlDetallePago.setOpaque(false);
-        pnlDetallePago.add(pnlMonto, "Efectivo");
-        pnlDetallePago.add(crearBloquePago(false), "Yape / Plin");
-        pnlDetallePago.add(crearBloquePago(null), "Tarjeta");
-        pnlDetallePago.add(crearBloquePago(true), "Transferencia");
-        der.add(pnlDetallePago, BorderLayout.CENTER);
-
-        // 3) Sur: Estado de venta + Botón Registrar Venta
-        JPanel pnlConfirmar = new JPanel(new BorderLayout(14, 0));
-        pnlConfirmar.setOpaque(false);
-        pnlConfirmar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, Tema.SEPARADOR),
-                BorderFactory.createEmptyBorder(8, 0, 0, 0)));
-
-        lblEstadoVenta.setName("lblNegEstado");
-        lblEstadoVenta.setForeground(Tema.VERDE_OSC);
-        lblTotalResumen.setName("lblGrandeTotalRes");
-        lblTotalResumen.setForeground(Tema.TEXTO);
-        lblDescuentoResumen.setForeground(Tema.TEXTO_CORAL);
-        JPanel filaTotal = new JPanel(new BorderLayout(8, 0));
-        filaTotal.setOpaque(false);
-        filaTotal.add(lblTotalResumen, BorderLayout.WEST);
-        filaTotal.add(lblDescuentoResumen, BorderLayout.CENTER);
-        JPanel infoEstado = new JPanel(new GridLayout(0, 1, 0, 0));
-        infoEstado.setOpaque(false);
-        infoEstado.add(lblEstadoVenta);
-        infoEstado.add(filaTotal);
-        pnlConfirmar.add(infoEstado, BorderLayout.WEST);
-
-        btnRegistrarVenta.setPreferredSize(new Dimension(260, 48));
-        btnRegistrarVenta.addActionListener(e -> registrarVenta());
-        pnlConfirmar.add(btnRegistrarVenta, BorderLayout.CENTER);
-
-        der.add(pnlConfirmar, BorderLayout.SOUTH);
-        return der;
+        return pnlMonto;
     }
+
+    // =========================================================================
+    // CONSTRUCCIÓN DE LA INTERFAZ
+    // =========================================================================
+
+    /** Marco.instalar aplica el estilo antiguo a todo el árbol: aquí se impone la paleta cálida. */
+    private void aplicarTema() {
+        Tema.pulir(getContentPane());
+        spProds.setBorder(BorderFactory.createEmptyBorder());
+        spProds.getViewport().setOpaque(true);
+        spProds.getViewport().setBackground(Tema.FONDO_TARJETA);
+        spProds.setBackground(Tema.FONDO_TARJETA);
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+        java.awt.GridBagConstraints gridBagConstraints;
+
+        fondo = new javax.swing.JPanel();
+        pnlCabecera = new javax.swing.JPanel();
+        izqCabecera = new javax.swing.JPanel();
+        lblLogo = new javax.swing.JLabel();
+        lblSepCab = new javax.swing.JLabel();
+        lblModulo = new javax.swing.JLabel();
+        derCabecera = new javax.swing.JPanel();
+        lblEtSede = new javax.swing.JLabel();
+        cmbSede = new javax.swing.JComboBox<com.cdtm.erp.util.Opcion>();
+        lblCaja = new com.cdtm.erp.util.Tema.PildoraLabel();
+        lblUsuario = new javax.swing.JLabel();
+        btnMenu = new javax.swing.JButton();
+        btnSalir = new javax.swing.JButton();
+        cuerpo = new javax.swing.JPanel();
+        centro = new javax.swing.JPanel();
+        colIzq = new javax.swing.JPanel();
+        pnlBusqueda = new com.cdtm.erp.util.Tema.Tarjeta();
+        lblEtBuscar = new javax.swing.JLabel();
+        txtBuscar = new javax.swing.JTextField();
+        btnLimpiarBusq = new javax.swing.JButton();
+        hojaCatalogo = new com.cdtm.erp.util.Tema.Tarjeta();
+        spProds = new javax.swing.JScrollPane();
+        wrapGrid = new javax.swing.JPanel();
+        pnlProductosGrid = new javax.swing.JPanel();
+        pnlCarrito = new javax.swing.JPanel();
+        spCarrito = new javax.swing.JScrollPane();
+        pieCarrito = new javax.swing.JPanel();
+        lblTotalCarrito = new com.cdtm.erp.util.Tema.PildoraLabel();
+        colDer = new com.cdtm.erp.util.Tema.Tarjeta();
+        norteDer = new javax.swing.JPanel();
+        pnlCliente = new javax.swing.JPanel();
+        gridCli = new javax.swing.JPanel();
+        campoNombre = new javax.swing.JPanel();
+        lblEtNombre = new javax.swing.JLabel();
+        txtClienteNombre = new javax.swing.JTextField();
+        campoDoc = new javax.swing.JPanel();
+        lblEtDoc = new javax.swing.JLabel();
+        filaDoc = new javax.swing.JPanel();
+        txtClienteDoc = new com.cdtm.erp.util.Campo();
+        btnConsultar = new javax.swing.JButton();
+        lblDiagDoc = new javax.swing.JLabel();
+        lblComprobante = new javax.swing.JLabel();
+        pnlMedio = new javax.swing.JPanel();
+        gridMedios = new javax.swing.JPanel();
+        pnlConfirmar = new javax.swing.JPanel();
+        infoEstado = new javax.swing.JPanel();
+        lblEstadoVenta = new javax.swing.JLabel();
+        filaTotal = new javax.swing.JPanel();
+        lblTotalResumen = new javax.swing.JLabel();
+        lblDescuentoResumen = new javax.swing.JLabel();
+        btnRegistrarVenta = new javax.swing.JButton();
+        barraInferior = new com.cdtm.erp.util.Tema.Tarjeta();
+        izqBarra = new javax.swing.JPanel();
+        btnCancelar = new javax.swing.JButton();
+        btnDescuento = new javax.swing.JButton();
+        btnHistorial = new javax.swing.JButton();
+        btnCatalogo = new javax.swing.JButton();
+        derBarra = new javax.swing.JPanel();
+        lblVentasDia = new com.cdtm.erp.util.Tema.PildoraLabel();
+        lblReloj = new javax.swing.JLabel();
+
+        setTitle("ERP · Consorcio Deportivo Madrid Trujillo — Punto de Venta (POS)");
+
+        fondo.setBackground(new java.awt.Color(243, 240, 232));
+        fondo.setLayout(new java.awt.BorderLayout());
+
+        pnlCabecera.setBackground(new java.awt.Color(250, 249, 245));
+        pnlCabecera.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(0, 0, 2, 0, new java.awt.Color(221, 194, 136)), javax.swing.BorderFactory.createEmptyBorder(8, 18, 8, 18)));
+        pnlCabecera.setName("pnlCabeceraTema"); // NOI18N
+        pnlCabecera.setLayout(new java.awt.BorderLayout(12, 0));
+
+        izqCabecera.setOpaque(false);
+        izqCabecera.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 12, 0));
+
+        lblLogo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/recursos/logo_38.png"))); // NOI18N
+        izqCabecera.add(lblLogo);
+
+        lblSepCab.setForeground(new java.awt.Color(217, 211, 197));
+        lblSepCab.setText("|");
+        izqCabecera.add(lblSepCab);
+
+        lblModulo.setForeground(new java.awt.Color(18, 71, 37));
+        lblModulo.setText("Punto de Venta");
+        lblModulo.setName("lblHPuntoVenta"); // NOI18N
+        izqCabecera.add(lblModulo);
+
+        pnlCabecera.add(izqCabecera, java.awt.BorderLayout.WEST);
+
+        derCabecera.setOpaque(false);
+        derCabecera.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 4));
+
+        lblEtSede.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblEtSede.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtSede.setText("Sede:");
+        lblEtSede.setName("lblEtTema"); // NOI18N
+        derCabecera.add(lblEtSede);
+
+        cmbSede.setPreferredSize(new java.awt.Dimension(160, 34));
+        cmbSede.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbSedeActionPerformed(evt);
+            }
+        });
+        derCabecera.add(cmbSede);
+
+        lblCaja.setForeground(new java.awt.Color(27, 101, 53));
+        lblCaja.setText("Caja: 01 (Abierta)");
+        lblCaja.setFondo(new java.awt.Color(227, 239, 231));
+        derCabecera.add(lblCaja);
+
+        lblUsuario.setForeground(new java.awt.Color(107, 111, 99));
+        derCabecera.add(lblUsuario);
+
+        btnMenu.setBackground(new java.awt.Color(250, 249, 245));
+        btnMenu.setForeground(new java.awt.Color(27, 101, 53));
+        btnMenu.setText("← Menú");
+        btnMenu.setOpaque(false);
+        derCabecera.add(btnMenu);
+
+        btnSalir.setBackground(new java.awt.Color(250, 249, 245));
+        btnSalir.setForeground(new java.awt.Color(27, 101, 53));
+        btnSalir.setText("Salir");
+        btnSalir.setOpaque(false);
+        derCabecera.add(btnSalir);
+
+        pnlCabecera.add(derCabecera, java.awt.BorderLayout.EAST);
+
+        fondo.add(pnlCabecera, java.awt.BorderLayout.NORTH);
+
+        cuerpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 22, 20, 22));
+        cuerpo.setOpaque(false);
+        cuerpo.setLayout(new java.awt.BorderLayout(0, 12));
+
+        centro.setOpaque(false);
+        centro.setLayout(new java.awt.GridBagLayout());
+
+        colIzq.setOpaque(false);
+        colIzq.setLayout(new java.awt.BorderLayout(0, 12));
+
+        pnlBusqueda.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 16, 8, 12));
+        pnlBusqueda.setLayout(new java.awt.BorderLayout(10, 0));
+
+        lblEtBuscar.setForeground(new java.awt.Color(18, 71, 37));
+        lblEtBuscar.setText("Buscar:");
+        lblEtBuscar.setName("lblNegBusq"); // NOI18N
+        pnlBusqueda.add(lblEtBuscar, java.awt.BorderLayout.WEST);
+
+        txtBuscar.setToolTipText("Producto por nombre/código, o escanea CDTM:<id> para asignar alumno (F2)");
+        txtBuscar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtBuscarActionPerformed(evt);
+            }
+        });
+        pnlBusqueda.add(txtBuscar, java.awt.BorderLayout.CENTER);
+
+        btnLimpiarBusq.setBackground(new java.awt.Color(250, 249, 245));
+        btnLimpiarBusq.setForeground(new java.awt.Color(107, 111, 99));
+        btnLimpiarBusq.setText("Limpiar");
+        btnLimpiarBusq.setOpaque(false);
+        btnLimpiarBusq.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLimpiarBusqActionPerformed(evt);
+            }
+        });
+        pnlBusqueda.add(btnLimpiarBusq, java.awt.BorderLayout.EAST);
+
+        colIzq.add(pnlBusqueda, java.awt.BorderLayout.NORTH);
+
+        hojaCatalogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 16, 12, 16));
+        hojaCatalogo.setLayout(new java.awt.BorderLayout(0, 12));
+
+        spProds.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 0));
+
+        wrapGrid.setOpaque(false);
+        wrapGrid.setLayout(new java.awt.BorderLayout());
+
+        pnlProductosGrid.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 2, 4, 2));
+        pnlProductosGrid.setOpaque(false);
+        pnlProductosGrid.setLayout(new java.awt.GridLayout(0, 4, 10, 10));
+        wrapGrid.add(pnlProductosGrid, java.awt.BorderLayout.NORTH);
+
+        spProds.setViewportView(wrapGrid);
+
+        hojaCatalogo.add(spProds, java.awt.BorderLayout.CENTER);
+
+        pnlCarrito.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, new java.awt.Color(233, 228, 217)), javax.swing.BorderFactory.createEmptyBorder(10, 0, 0, 0)));
+        pnlCarrito.setOpaque(false);
+        pnlCarrito.setPreferredSize(new java.awt.Dimension(100, 212));
+        pnlCarrito.setLayout(new java.awt.BorderLayout());
+
+        spCarrito.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(221, 227, 217)));
+        spCarrito.setPreferredSize(new java.awt.Dimension(400, 110));
+        pnlCarrito.add(spCarrito, java.awt.BorderLayout.CENTER);
+
+        pieCarrito.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        pieCarrito.setOpaque(false);
+        pieCarrito.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+
+        lblTotalCarrito.setFont(new java.awt.Font("Segoe UI", 1, 15)); // NOI18N
+        lblTotalCarrito.setForeground(new java.awt.Color(27, 101, 53));
+        lblTotalCarrito.setText("Total de Venta:   S/ 0.00");
+        lblTotalCarrito.setFondo(new java.awt.Color(227, 239, 231));
+        pieCarrito.add(lblTotalCarrito);
+
+        pnlCarrito.add(pieCarrito, java.awt.BorderLayout.SOUTH);
+
+        hojaCatalogo.add(pnlCarrito, java.awt.BorderLayout.SOUTH);
+
+        colIzq.add(hojaCatalogo, java.awt.BorderLayout.CENTER);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 0;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 0.52;
+        gridBagConstraints.weighty = 1.0;
+        gridBagConstraints.insets = new java.awt.Insets(0, 0, 0, 14);
+        centro.add(colIzq, gridBagConstraints);
+
+        colDer.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        colDer.setLayout(new java.awt.BorderLayout(0, 14));
+
+        norteDer.setOpaque(false);
+        norteDer.setLayout(new java.awt.BorderLayout(0, 14));
+
+        pnlCliente.setOpaque(false);
+        pnlCliente.setLayout(new java.awt.BorderLayout(0, 4));
+
+        gridCli.setOpaque(false);
+        gridCli.setLayout(new java.awt.GridLayout(1, 2, 10, 0));
+
+        campoNombre.setOpaque(false);
+        campoNombre.setLayout(new java.awt.BorderLayout(0, 3));
+
+        lblEtNombre.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtNombre.setText("Nombre / Razón social");
+        lblEtNombre.setName("lblEtCampo"); // NOI18N
+        campoNombre.add(lblEtNombre, java.awt.BorderLayout.NORTH);
+
+        txtClienteNombre.setText("Público General");
+        campoNombre.add(txtClienteNombre, java.awt.BorderLayout.CENTER);
+
+        gridCli.add(campoNombre);
+
+        campoDoc.setOpaque(false);
+        campoDoc.setLayout(new java.awt.BorderLayout(0, 3));
+
+        lblEtDoc.setForeground(new java.awt.Color(107, 111, 99));
+        lblEtDoc.setText("DNI / RUC (opcional)");
+        lblEtDoc.setName("lblEtCampo"); // NOI18N
+        campoDoc.add(lblEtDoc, java.awt.BorderLayout.NORTH);
+
+        filaDoc.setOpaque(false);
+        filaDoc.setLayout(new java.awt.BorderLayout(6, 0));
+
+        txtClienteDoc.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                txtClienteDocActionPerformed(evt);
+            }
+        });
+        filaDoc.add(txtClienteDoc, java.awt.BorderLayout.CENTER);
+
+        btnConsultar.setBackground(new java.awt.Color(250, 249, 245));
+        btnConsultar.setForeground(new java.awt.Color(27, 101, 53));
+        btnConsultar.setText("Consultar");
+        btnConsultar.setToolTipText("Consultar DNI (8) / RUC (11)");
+        btnConsultar.setOpaque(false);
+        btnConsultar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnConsultarActionPerformed(evt);
+            }
+        });
+        filaDoc.add(btnConsultar, java.awt.BorderLayout.EAST);
+
+        lblDiagDoc.setText(" ");
+        filaDoc.add(lblDiagDoc, java.awt.BorderLayout.SOUTH);
+
+        campoDoc.add(filaDoc, java.awt.BorderLayout.CENTER);
+
+        gridCli.add(campoDoc);
+
+        pnlCliente.add(gridCli, java.awt.BorderLayout.CENTER);
+
+        lblComprobante.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblComprobante.setForeground(new java.awt.Color(107, 111, 99));
+        lblComprobante.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 0, 0, 0));
+        lblComprobante.setName("lblEtTema"); // NOI18N
+        pnlCliente.add(lblComprobante, java.awt.BorderLayout.SOUTH);
+
+        norteDer.add(pnlCliente, java.awt.BorderLayout.NORTH);
+
+        pnlMedio.setOpaque(false);
+        pnlMedio.setLayout(new java.awt.BorderLayout());
+
+        gridMedios.setOpaque(false);
+        gridMedios.setPreferredSize(new java.awt.Dimension(100, 52));
+        gridMedios.setLayout(new java.awt.GridLayout(1, 4, 8, 0));
+        pnlMedio.add(gridMedios, java.awt.BorderLayout.CENTER);
+
+        norteDer.add(pnlMedio, java.awt.BorderLayout.CENTER);
+
+        colDer.add(norteDer, java.awt.BorderLayout.NORTH);
+
+        pnlConfirmar.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, new java.awt.Color(233, 228, 217)), javax.swing.BorderFactory.createEmptyBorder(8, 0, 0, 0)));
+        pnlConfirmar.setOpaque(false);
+        pnlConfirmar.setLayout(new java.awt.BorderLayout(14, 0));
+
+        infoEstado.setOpaque(false);
+        infoEstado.setLayout(new java.awt.GridLayout(0, 1, 0, 0));
+
+        lblEstadoVenta.setForeground(new java.awt.Color(18, 71, 37));
+        lblEstadoVenta.setText("Agrega productos para iniciar una venta");
+        lblEstadoVenta.setName("lblNegEstado"); // NOI18N
+        infoEstado.add(lblEstadoVenta);
+
+        filaTotal.setOpaque(false);
+        filaTotal.setLayout(new java.awt.BorderLayout(8, 0));
+
+        lblTotalResumen.setForeground(new java.awt.Color(31, 42, 34));
+        lblTotalResumen.setText("Total: S/ 0.00");
+        lblTotalResumen.setName("lblGrandeTotalRes"); // NOI18N
+        filaTotal.add(lblTotalResumen, java.awt.BorderLayout.WEST);
+
+        lblDescuentoResumen.setForeground(new java.awt.Color(178, 58, 51));
+        lblDescuentoResumen.setText("");
+        filaTotal.add(lblDescuentoResumen, java.awt.BorderLayout.CENTER);
+
+        infoEstado.add(filaTotal);
+
+        pnlConfirmar.add(infoEstado, java.awt.BorderLayout.WEST);
+
+        btnRegistrarVenta.setBackground(new java.awt.Color(27, 101, 53));
+        btnRegistrarVenta.setForeground(new java.awt.Color(255, 255, 255));
+        btnRegistrarVenta.setText("Registrar Venta y Emitir Comprobante");
+        btnRegistrarVenta.setPreferredSize(new java.awt.Dimension(260, 48));
+        btnRegistrarVenta.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRegistrarVentaActionPerformed(evt);
+            }
+        });
+        pnlConfirmar.add(btnRegistrarVenta, java.awt.BorderLayout.CENTER);
+
+        colDer.add(pnlConfirmar, java.awt.BorderLayout.SOUTH);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx = 1;
+        gridBagConstraints.gridy = 0;
+        gridBagConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        gridBagConstraints.weightx = 0.48;
+        gridBagConstraints.weighty = 1.0;
+        centro.add(colDer, gridBagConstraints);
+
+        cuerpo.add(centro, java.awt.BorderLayout.CENTER);
+
+        barraInferior.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 18, 10, 18));
+        barraInferior.setLayout(new java.awt.BorderLayout(12, 0));
+
+        izqBarra.setOpaque(false);
+        izqBarra.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+
+        btnCancelar.setBackground(new java.awt.Color(250, 249, 245));
+        btnCancelar.setForeground(new java.awt.Color(178, 58, 51));
+        btnCancelar.setText("Cancelar Venta");
+        btnCancelar.setOpaque(false);
+        btnCancelar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCancelarActionPerformed(evt);
+            }
+        });
+        izqBarra.add(btnCancelar);
+
+        btnDescuento.setBackground(new java.awt.Color(250, 249, 245));
+        btnDescuento.setForeground(new java.awt.Color(27, 101, 53));
+        btnDescuento.setText("Aplicar Descuento");
+        btnDescuento.setOpaque(false);
+        btnDescuento.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDescuentoActionPerformed(evt);
+            }
+        });
+        izqBarra.add(btnDescuento);
+
+        btnHistorial.setBackground(new java.awt.Color(250, 249, 245));
+        btnHistorial.setForeground(new java.awt.Color(143, 106, 28));
+        btnHistorial.setText("Anular / Historial Ventas");
+        btnHistorial.setOpaque(false);
+        btnHistorial.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHistorialActionPerformed(evt);
+            }
+        });
+        izqBarra.add(btnHistorial);
+
+        btnCatalogo.setBackground(new java.awt.Color(250, 249, 245));
+        btnCatalogo.setForeground(new java.awt.Color(31, 42, 34));
+        btnCatalogo.setText("Gestionar Catálogo");
+        btnCatalogo.setOpaque(false);
+        btnCatalogo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCatalogoActionPerformed(evt);
+            }
+        });
+        izqBarra.add(btnCatalogo);
+
+        barraInferior.add(izqBarra, java.awt.BorderLayout.WEST);
+
+        derBarra.setOpaque(false);
+        derBarra.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 14, 0));
+
+        lblVentasDia.setForeground(new java.awt.Color(27, 101, 53));
+        lblVentasDia.setText("Ventas del día: S/ 0.00");
+        lblVentasDia.setFondo(new java.awt.Color(227, 239, 231));
+        derBarra.add(lblVentasDia);
+
+        lblReloj.setForeground(new java.awt.Color(107, 111, 99));
+        derBarra.add(lblReloj);
+
+        barraInferior.add(derBarra, java.awt.BorderLayout.EAST);
+
+        cuerpo.add(barraInferior, java.awt.BorderLayout.SOUTH);
+
+        fondo.add(cuerpo, java.awt.BorderLayout.CENTER);
+
+        getContentPane().add(fondo, java.awt.BorderLayout.CENTER);
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void cmbSedeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbSedeActionPerformed
+        actualizarVentasDelDia();
+    }//GEN-LAST:event_cmbSedeActionPerformed
+
+    private void txtBuscarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscarActionPerformed
+        agregarPrimerResultadoBusqueda();
+    }//GEN-LAST:event_txtBuscarActionPerformed
+
+    private void btnLimpiarBusqActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarBusqActionPerformed
+        txtBuscar.setText("");
+        txtBuscar.requestFocusInWindow();
+    }//GEN-LAST:event_btnLimpiarBusqActionPerformed
+
+    private void txtClienteDocActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtClienteDocActionPerformed
+        consultarDocumento();
+    }//GEN-LAST:event_txtClienteDocActionPerformed
+
+    private void btnConsultarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConsultarActionPerformed
+        consultarDocumento();
+    }//GEN-LAST:event_btnConsultarActionPerformed
+
+    private void btnRegistrarVentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarVentaActionPerformed
+        registrarVenta();
+    }//GEN-LAST:event_btnRegistrarVentaActionPerformed
+
+    private void btnCancelarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelarActionPerformed
+        cancelarVenta();
+    }//GEN-LAST:event_btnCancelarActionPerformed
+
+    private void btnDescuentoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDescuentoActionPerformed
+        aplicarDescuento();
+    }//GEN-LAST:event_btnDescuentoActionPerformed
+
+    private void btnHistorialActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHistorialActionPerformed
+        abrirHistorialVentas();
+    }//GEN-LAST:event_btnHistorialActionPerformed
+
+    private void btnCatalogoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCatalogoActionPerformed
+        abrirGestorCatalogo();
+    }//GEN-LAST:event_btnCatalogoActionPerformed
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private com.cdtm.erp.util.Tema.Tarjeta barraInferior;
+    private javax.swing.JButton btnCancelar;
+    private javax.swing.JButton btnCatalogo;
+    private javax.swing.JButton btnConsultar;
+    private javax.swing.JButton btnDescuento;
+    private javax.swing.JButton btnHistorial;
+    private javax.swing.JButton btnLimpiarBusq;
+    private javax.swing.JButton btnMenu;
+    private javax.swing.JButton btnRegistrarVenta;
+    private javax.swing.JButton btnSalir;
+    private javax.swing.JPanel campoDoc;
+    private javax.swing.JPanel campoNombre;
+    private javax.swing.JPanel centro;
+    private javax.swing.JComboBox<com.cdtm.erp.util.Opcion> cmbSede;
+    private com.cdtm.erp.util.Tema.Tarjeta colDer;
+    private javax.swing.JPanel colIzq;
+    private javax.swing.JPanel cuerpo;
+    private javax.swing.JPanel derBarra;
+    private javax.swing.JPanel derCabecera;
+    private javax.swing.JPanel filaDoc;
+    private javax.swing.JPanel filaTotal;
+    private javax.swing.JPanel fondo;
+    private javax.swing.JPanel gridCli;
+    private javax.swing.JPanel gridMedios;
+    private com.cdtm.erp.util.Tema.Tarjeta hojaCatalogo;
+    private javax.swing.JPanel infoEstado;
+    private javax.swing.JPanel izqBarra;
+    private javax.swing.JPanel izqCabecera;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblCaja;
+    private javax.swing.JLabel lblComprobante;
+    private javax.swing.JLabel lblDescuentoResumen;
+    private javax.swing.JLabel lblDiagDoc;
+    private javax.swing.JLabel lblEstadoVenta;
+    private javax.swing.JLabel lblEtBuscar;
+    private javax.swing.JLabel lblEtDoc;
+    private javax.swing.JLabel lblEtNombre;
+    private javax.swing.JLabel lblEtSede;
+    private javax.swing.JLabel lblLogo;
+    private javax.swing.JLabel lblModulo;
+    private javax.swing.JLabel lblReloj;
+    private javax.swing.JLabel lblSepCab;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblTotalCarrito;
+    private javax.swing.JLabel lblTotalResumen;
+    private javax.swing.JLabel lblUsuario;
+    private com.cdtm.erp.util.Tema.PildoraLabel lblVentasDia;
+    private javax.swing.JPanel norteDer;
+    private javax.swing.JPanel pieCarrito;
+    private com.cdtm.erp.util.Tema.Tarjeta pnlBusqueda;
+    private javax.swing.JPanel pnlCabecera;
+    private javax.swing.JPanel pnlCarrito;
+    private javax.swing.JPanel pnlCliente;
+    private javax.swing.JPanel pnlConfirmar;
+    private javax.swing.JPanel pnlMedio;
+    private javax.swing.JPanel pnlProductosGrid;
+    private javax.swing.JScrollPane spCarrito;
+    private javax.swing.JScrollPane spProds;
+    private javax.swing.JTextField txtBuscar;
+    private com.cdtm.erp.util.Campo txtClienteDoc;
+    private javax.swing.JTextField txtClienteNombre;
+    private javax.swing.JPanel wrapGrid;
+    // End of variables declaration//GEN-END:variables
 
     /** Bloque de cobro sin recibido/vuelto: {@code yape}=false Yape/Plin (QR), null Tarjeta, true Transferencia. */
     private JPanel crearBloquePago(Boolean transf) {
@@ -822,38 +1153,6 @@ public class VentasIndumentaria extends JFrame {
     // -------------------------------------------------------------------------
     // BARRA INFERIOR
     // -------------------------------------------------------------------------
-
-    private JPanel crearBarraInferior() {
-        JPanel bar = new Tema.Tarjeta(new BorderLayout(12, 0));
-        bar.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-
-        JPanel izq = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        izq.setOpaque(false);
-        JButton btnCancelar = crearBotonContorno("Cancelar Venta", Tema.TEXTO_CORAL);
-        JButton btnDescuento = crearBotonContorno("Aplicar Descuento", Tema.VERDE);
-        JButton btnHistorial = crearBotonContorno("Anular / Historial Ventas", Tema.DORADO_OSC);
-        JButton btnCatalogo = crearBotonContorno("Gestionar Cat\u00e1logo", Tema.TEXTO);
-
-        btnCancelar.addActionListener(e -> cancelarVenta());
-        btnDescuento.addActionListener(e -> aplicarDescuento());
-        btnHistorial.addActionListener(e -> abrirHistorialVentas());
-        btnCatalogo.addActionListener(e -> abrirGestorCatalogo());
-
-        izq.add(btnCancelar);
-        izq.add(btnDescuento);
-        izq.add(btnHistorial);
-        izq.add(btnCatalogo);
-        bar.add(izq, BorderLayout.WEST);
-
-        JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 14, 0));
-        der.setOpaque(false);
-        lblReloj.setForeground(Tema.TEXTO_SUAVE);
-        der.add(lblVentasDia);
-        der.add(lblReloj);
-        bar.add(der, BorderLayout.EAST);
-
-        return bar;
-    }
 
     // =========================================================================
     // TABLA DEL CARRITO CON CONTROLES - / + Y ELIMINAR

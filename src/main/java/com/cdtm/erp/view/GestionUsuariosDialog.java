@@ -29,93 +29,220 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingWorker;
 
-/** Gestión de usuarios (solo administradores): listar, crear, editar, activar y restablecer. */
+/**
+ * Gestión de usuarios (solo administradores): listar, crear, editar, activar y restablecer.
+ *
+ * <p>Formulario de NetBeans (JDialog Form): el diseño vive en {@code GestionUsuariosDialog.form} y se ve en la
+ * pestaña <b>Design</b>; {@code initComponents()} es el código generado a partir de él y no se edita a mano.
+ */
 public class GestionUsuariosDialog extends JDialog {
 
     private final ModeloSoloLectura modelo = new ModeloSoloLectura(
             "Nombre", "Correo", "Rol", "Sede", "Estado", "Último acceso");
-    private final JTable tabla = new JTable(modelo);
-    private final JComboBox<String> filtro = Combos.textos("Todos", "Activos", "Inactivos");
     /** Cuentas en el mismo orden que las filas de la tabla. */
     private final List<Usuario> visibles = new ArrayList<>();
 
     public GestionUsuariosDialog(Window padre) {
         super(padre, "Gestión de usuarios", ModalityType.APPLICATION_MODAL);
-        construir();
+        initComponents();
+        // Detalles que el diseñador no puede representar: estilos propios y anchos de columna.
+        Estilo.combo(filtro);
+        for (JButton b : new JButton[]{btnNuevo, btnEditar, btnEstado, btnClave, btnCerrar}) {
+            Estilo.boton(b);
+        }
+        getContentPane().setBackground(Estilo.FONDO);
+        tabla.setModel(modelo);
+        Estilo.tabla(tabla);
+        Estilo.anchos(tabla, 170, 210, 100, 170, 70, 130);
+        sp.getViewport().setBackground(Color.WHITE);
         setSize(980, 520);
         setLocationRelativeTo(padre);
         cargar();
     }
 
-    private void construir() {
-        setLayout(new BorderLayout(0, 0));
-        getContentPane().setBackground(Estilo.FONDO);
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
 
-        JPanel norte = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-        norte.setBackground(Color.WHITE);
-        norte.add(Estilo.etiqueta("Mostrar"));
+        norte = new javax.swing.JPanel();
+        lblMostrar = new javax.swing.JLabel();
+        filtro = new javax.swing.JComboBox<>();
+        sp = new javax.swing.JScrollPane();
+        tabla = new javax.swing.JTable();
+        sur = new javax.swing.JPanel();
+        btnNuevo = new javax.swing.JButton();
+        btnEditar = new javax.swing.JButton();
+        btnEstado = new javax.swing.JButton();
+        btnClave = new javax.swing.JButton();
+        btnCerrar = new javax.swing.JButton();
+
+        setTitle("Gestión de usuarios");
+
+        norte.setBackground(new java.awt.Color(255, 255, 255));
+        norte.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 10));
+
+        lblMostrar.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
+        lblMostrar.setForeground(new java.awt.Color(98, 112, 95));
+        lblMostrar.setText("Mostrar");
+        norte.add(lblMostrar);
+
+        filtro.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Todos", "Activos", "Inactivos" }));
+        filtro.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                filtroActionPerformed(evt);
+            }
+        });
         norte.add(filtro);
-        filtro.addActionListener(e -> cargar());
-        add(norte, BorderLayout.NORTH);
 
-        tabla.setName("tblUsuarios");
-        tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        Estilo.tabla(tabla);
-        Estilo.anchos(tabla, 170, 210, 100, 170, 70, 130);
-        JScrollPane sp = new JScrollPane(tabla);
-        sp.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
-        sp.getViewport().setBackground(Color.WHITE);
-        add(sp, BorderLayout.CENTER);
+        getContentPane().add(norte, java.awt.BorderLayout.NORTH);
 
-        JButton btnNuevo = boton("Nuevo usuario", Estilo.VERDE, true);
-        JButton btnEditar = boton("Editar", Estilo.AZUL, false);
-        JButton btnEstado = boton("Activar / Desactivar", Estilo.AMBAR_OSC, false);
-        JButton btnClave = boton("Restablecer contraseña", Estilo.AZUL, false);
-        JButton btnCerrar = boton("Cerrar", Estilo.TEXTO, false);
-        btnNuevo.addActionListener(e -> nuevo());
-        btnEditar.addActionListener(e -> editar());
-        btnEstado.addActionListener(e -> alternarEstado());
-        btnClave.addActionListener(e -> restablecerClave());
-        btnCerrar.addActionListener(e -> dispose());
+        sp.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
-        JPanel sur = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        sur.setBackground(Color.WHITE);
+        tabla.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
+            },
+            new String [] {
+                "Nombre", "Correo", "Rol", "Sede", "Estado", "Último acceso"
+            }
+        ));
+        tabla.setName("tblUsuarios"); // NOI18N
+        tabla.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        sp.setViewportView(tabla);
+
+        getContentPane().add(sp, java.awt.BorderLayout.CENTER);
+
+        sur.setBackground(new java.awt.Color(255, 255, 255));
+        sur.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 10, 10));
+
+        btnNuevo.setBackground(new java.awt.Color(20, 99, 63));
+        btnNuevo.setForeground(new java.awt.Color(255, 255, 255));
+        btnNuevo.setText("Nuevo usuario");
+        btnNuevo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnNuevoActionPerformed(evt);
+            }
+        });
         sur.add(btnNuevo);
+
+        btnEditar.setForeground(new java.awt.Color(27, 94, 155));
+        btnEditar.setText("Editar");
+        btnEditar.setOpaque(false);
+        btnEditar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditarActionPerformed(evt);
+            }
+        });
         sur.add(btnEditar);
+
+        btnEstado.setForeground(new java.awt.Color(183, 121, 31));
+        btnEstado.setText("Activar / Desactivar");
+        btnEstado.setOpaque(false);
+        btnEstado.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEstadoActionPerformed(evt);
+            }
+        });
         sur.add(btnEstado);
+
+        btnClave.setForeground(new java.awt.Color(27, 94, 155));
+        btnClave.setText("Restablecer contraseña");
+        btnClave.setOpaque(false);
+        btnClave.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnClaveActionPerformed(evt);
+            }
+        });
         sur.add(btnClave);
+
+        btnCerrar.setForeground(new java.awt.Color(23, 35, 28));
+        btnCerrar.setText("Cerrar");
+        btnCerrar.setOpaque(false);
+        btnCerrar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCerrarActionPerformed(evt);
+            }
+        });
         sur.add(btnCerrar);
-        add(sur, BorderLayout.SOUTH);
-    }
 
-    private static JButton boton(String texto, Color color, boolean relleno) {
-        JButton b = new JButton(texto);
-        b.setOpaque(relleno);
-        if (relleno) {
-            b.setBackground(color);
-        }
-        b.setForeground(relleno ? Color.WHITE : color);
-        Estilo.boton(b);
-        return b;
-    }
+        getContentPane().add(sur, java.awt.BorderLayout.SOUTH);
 
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void filtroActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_filtroActionPerformed
+        cargar();
+    }//GEN-LAST:event_filtroActionPerformed
+
+    private void btnNuevoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnNuevoActionPerformed
+        nuevo();
+    }//GEN-LAST:event_btnNuevoActionPerformed
+
+    private void btnEditarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditarActionPerformed
+        editar();
+    }//GEN-LAST:event_btnEditarActionPerformed
+
+    private void btnEstadoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEstadoActionPerformed
+        alternarEstado();
+    }//GEN-LAST:event_btnEstadoActionPerformed
+
+    private void btnClaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnClaveActionPerformed
+        restablecerClave();
+    }//GEN-LAST:event_btnClaveActionPerformed
+
+    private void btnCerrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarActionPerformed
+        dispose();
+    }//GEN-LAST:event_btnCerrarActionPerformed
+
+    /**
+     * Pide las cuentas en segundo plano y las vuelca en la tabla al llegar. La consulta no puede correr en el hilo
+     * de la interfaz: si la base tarda, la ventana se queda congelada sin llegar a dibujarse.
+     */
     private void cargar() {
+        new SwingWorker<List<Usuario>, Void>() {
+            @Override
+            protected List<Usuario> doInBackground() throws SQLException {
+                return GestionUsuarios.listar(DatosCompartidos.getIdSesion());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    mostrar(get());
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    if (causa instanceof SQLException) {
+                        FormularioCuenta.avisarError(GestionUsuariosDialog.this, (SQLException) causa);
+                    } else {
+                        causa.printStackTrace();
+                        com.cdtm.erp.ui.ModernDialog.error(GestionUsuariosDialog.this, "Usuarios",
+                                "No se pudo consultar las cuentas. Inténtalo nuevamente.");
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    /** Vuelca en la tabla las cuentas que pasan el filtro elegido. */
+    private void mostrar(List<Usuario> cuentas) {
         visibles.clear();
         List<Object[]> filas = new ArrayList<>();
-        try {
-            for (Usuario u : GestionUsuarios.listar(DatosCompartidos.getIdSesion())) {
-                int f = filtro.getSelectedIndex();
-                if ((f == 1 && !u.isActivo()) || (f == 2 && u.isActivo())) {
-                    continue;
-                }
-                visibles.add(u);
-                filas.add(new Object[]{u.getNombre(), u.getUsuario(), u.getRolEtiqueta(), sedes(u),
-                    u.isActivo() ? "Activo" : "Inactivo",
-                    u.getUltimoAcceso().isEmpty() ? "Nunca" : u.getUltimoAcceso()});
+        int f = filtro.getSelectedIndex();
+        for (Usuario u : cuentas) {
+            if ((f == 1 && !u.isActivo()) || (f == 2 && u.isActivo())) {
+                continue;
             }
-        } catch (SQLException ex) {
-            FormularioCuenta.avisarError(this, ex);
+            visibles.add(u);
+            filas.add(new Object[]{u.getNombre(), u.getUsuario(), u.getRolEtiqueta(), sedes(u),
+                u.isActivo() ? "Activo" : "Inactivo",
+                u.getUltimoAcceso().isEmpty() ? "Nunca" : u.getUltimoAcceso()});
         }
         modelo.setFilas(filas);
     }
@@ -275,4 +402,18 @@ public class GestionUsuariosDialog extends JDialog {
         dispose();
         Ventanas.cerrarSesion();
     }
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnCerrar;
+    private javax.swing.JButton btnClave;
+    private javax.swing.JButton btnEditar;
+    private javax.swing.JButton btnEstado;
+    private javax.swing.JButton btnNuevo;
+    private javax.swing.JComboBox<String> filtro;
+    private javax.swing.JLabel lblMostrar;
+    private javax.swing.JPanel norte;
+    private javax.swing.JScrollPane sp;
+    private javax.swing.JPanel sur;
+    private javax.swing.JTable tabla;
+    // End of variables declaration//GEN-END:variables
 }
