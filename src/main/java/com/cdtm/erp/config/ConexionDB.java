@@ -453,6 +453,17 @@ public final class ConexionDB {
                 + "requiere_ayuda INTEGER NOT NULL DEFAULT 0 CHECK (requiere_ayuda IN (0, 1)), "
                 + "intentos_fallidos INTEGER NOT NULL DEFAULT 0, "
                 + "estado TEXT NOT NULL DEFAULT 'Pendiente' CHECK (estado IN ('Pendiente', 'Atendido', 'Expirado')), "
+                + "celular_alumno TEXT NOT NULL DEFAULT '', "
+                + "contacto_emergencia_nombre TEXT NOT NULL DEFAULT '', "
+                + "contacto_emergencia_telefono TEXT NOT NULL DEFAULT '', "
+                + "foto_base64 TEXT NOT NULL DEFAULT '', "
+                + "consentimiento_datos INTEGER NOT NULL DEFAULT 0, "
+                + "dni_apoderado TEXT NOT NULL DEFAULT '', "
+                + "parentesco TEXT NOT NULL DEFAULT '', "
+                + "horario_id TEXT NOT NULL DEFAULT '', "
+                + "sedes_habilitadas TEXT NOT NULL DEFAULT '', "
+                + "modalidad_formativa TEXT NOT NULL DEFAULT '', "
+                + "plan_meses INTEGER NOT NULL DEFAULT 0, "
                 + "creado_en TEXT NOT NULL)",
 
             "CREATE INDEX IF NOT EXISTS idx_contrato_sede ON contrato_alquiler(sede_id, fecha_inicio)",
@@ -626,6 +637,19 @@ public final class ConexionDB {
 
         // MovimientoCaja
         agregarColumnaSiNoExiste(conn, "movimiento_caja", "medio_pago", "TEXT NOT NULL DEFAULT 'Efectivo'");
+
+        // Pre-registro v2 (formulario web por pasos)
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "celular_alumno", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "contacto_emergencia_nombre", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "contacto_emergencia_telefono", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "foto_base64", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "consentimiento_datos", "INTEGER NOT NULL DEFAULT 0");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "dni_apoderado", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "parentesco", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "horario_id", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "sedes_habilitadas", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "modalidad_formativa", "TEXT NOT NULL DEFAULT ''");
+        agregarColumnaSiNoExiste(conn, "preregistro_solicitudes", "plan_meses", "INTEGER NOT NULL DEFAULT 0");
     }
 
     /**

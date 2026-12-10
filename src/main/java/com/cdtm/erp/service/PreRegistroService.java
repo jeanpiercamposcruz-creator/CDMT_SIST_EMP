@@ -71,11 +71,44 @@ public final class PreRegistroService {
         if (vacio(p.fechaNacimiento)) f.add("fecha_nacimiento");
         if (vacio(p.deporteId)) f.add("deporte");
         if (vacio(p.sedeId)) f.add("sede");
+        if (vacio(p.horarioId)) f.add("horario");
         if (vacio(p.apoderado)) f.add("apoderado");
         if (vacio(p.celular)) f.add("celular");
         if (vacio(p.correo)) f.add("correo");
         if (vacio(p.seguro)) f.add("seguro");
         return f;
+    }
+
+    /** Prefijo que genera el canvas del formulario web (unico formato aceptado tambien en Supabase). */
+    public static final String PREFIJO_FOTO = "data:image/jpeg;base64,";
+
+    /**
+     * Guarda la foto enviada en base64 como {@code <dir>/<codigo>.jpg} para el visor de Matricula.
+     * Devuelve la ruta absoluta, o "" si no hay foto o no es un JPEG base64 valido.
+     */
+    public static String guardarFoto(String dataUrl, java.nio.file.Path dir, String codigo) throws java.io.IOException {
+        if (vacio(dataUrl) || !dataUrl.startsWith(PREFIJO_FOTO) || !codigo.matches("PR-[A-Z0-9]{6,12}")) {
+            return "";
+        }
+        byte[] jpg;
+        try {
+            jpg = java.util.Base64.getDecoder().decode(dataUrl.substring(PREFIJO_FOTO.length()));
+        } catch (IllegalArgumentException e) {
+            return "";
+        }
+        java.nio.file.Files.createDirectories(dir);
+        java.nio.file.Path f = dir.resolve(codigo + ".jpg");
+        java.nio.file.Files.write(f, jpg);
+        return f.toAbsolutePath().toString();
+    }
+
+    /** "SED-A, SED-B" -> [SED-A, SED-B] sin vacios. */
+    public static List<String> sedesHabilitadas(PreRegistro p) {
+        List<String> r = new ArrayList<>();
+        for (String s : (p.sedesHabilitadas == null ? "" : p.sedesHabilitadas).split(",")) {
+            if (!s.trim().isEmpty()) r.add(s.trim());
+        }
+        return r;
     }
 
     // ---- Validaciones contra datos falsos o de prueba (mismas reglas que el formulario web y Supabase) ----

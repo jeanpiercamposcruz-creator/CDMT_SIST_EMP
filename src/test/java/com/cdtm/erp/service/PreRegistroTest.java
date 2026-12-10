@@ -68,4 +68,24 @@ public class PreRegistroTest {
         assertNotEquals("", PreRegistroService.validarNombre("Juaaan Perez", 2));
         assertNotEquals("", PreRegistroService.validarNombre("Juan 2", 1));
     }
+
+    @Test
+    public void fotoBase64SeGuardaComoJpegYRechazaOtrosFormatos() throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("prereg-foto");
+        byte[] jpg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3};
+        String url = PreRegistroService.PREFIJO_FOTO + java.util.Base64.getEncoder().encodeToString(jpg);
+        String ruta = PreRegistroService.guardarFoto(url, dir, "PR-ABC123");
+        assertEquals(dir.resolve("PR-ABC123.jpg").toAbsolutePath().toString(), ruta);
+        org.junit.Assert.assertArrayEquals(jpg, java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(ruta)));
+        assertEquals("", PreRegistroService.guardarFoto("", dir, "PR-ABC123"));
+        assertEquals("", PreRegistroService.guardarFoto("data:image/png;base64,AAAA", dir, "PR-ABC123"));
+        assertEquals("", PreRegistroService.guardarFoto(url, dir, "../malo"));
+    }
+
+    @Test
+    public void sedesHabilitadasSeparaPorComa() {
+        com.cdtm.erp.model.PreRegistro p = new com.cdtm.erp.model.PreRegistro();
+        p.sedesHabilitadas = "SED-A, ,SED-B";
+        assertEquals(java.util.Arrays.asList("SED-A", "SED-B"), PreRegistroService.sedesHabilitadas(p));
+    }
 }

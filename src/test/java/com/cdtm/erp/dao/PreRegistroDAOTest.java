@@ -54,7 +54,7 @@ public class PreRegistroDAOTest {
         p.apoderado = "Rosa Ruiz";
         p.celular = "987654321";
         p.sexo = "F";
-        assertEquals(Arrays.asList("dni", "fecha_nacimiento", "correo", "seguro"), PreRegistroService.camposFaltantes(p));
+        assertEquals(Arrays.asList("dni", "fecha_nacimiento", "horario", "correo", "seguro"), PreRegistroService.camposFaltantes(p));
     }
 
     @Test
@@ -71,9 +71,15 @@ public class PreRegistroDAOTest {
             st.executeUpdate(sql + "('PR-AAAAAA4','Presencial','D','D',1,'Pendiente','09/12/2026 09:00:00')");  // hoy: se queda
             st.executeUpdate(sql + "('PR-AAAAAA5','Virtual','E','E',0,'Pendiente','09/12/2026 09:30:00')");
 
+            st.executeUpdate("UPDATE preregistro_solicitudes SET horario_id = 'HOR-0001', plan_meses = 3, "
+                    + "consentimiento_datos = 1, sedes_habilitadas = 'SED-A,SED-B' WHERE codigo_solicitud = 'PR-AAAAAA4'");
             assertEquals(2, PreRegistroDAO.purgarDiasAnteriores(c, LocalDate.of(2026, 12, 9)));
             List<PreRegistro> pend = PreRegistroDAO.listarPendientes(c);
             assertEquals("PR-AAAAAA4", pend.get(0).codigo);
+            assertEquals("HOR-0001", pend.get(0).horarioId);   // campos v2 leidos desde la tabla
+            assertEquals(3, pend.get(0).planMeses);
+            assertEquals(true, pend.get(0).consentimiento);
+            assertEquals("SED-A,SED-B", pend.get(0).sedesHabilitadas);
             assertEquals(3, pend.size());
 
             assertEquals(1, st.executeUpdate(PreRegistroDAO.SQL_LIMPIAR_PRESENCIALES));

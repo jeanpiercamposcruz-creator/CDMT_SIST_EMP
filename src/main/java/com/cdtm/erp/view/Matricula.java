@@ -1139,21 +1139,43 @@ public class Matricula extends JFrame {
             actualizarEdadYCategoria();
             Combos.llenar(cmbSexo, Arrays.asList(
                     new Opcion("M", "Masculino"), new Opcion("F", "Femenino")), "F".equals(p.sexo) ? "F" : "M");
-            txtCelular.setText(p.celular);
+            txtCelular.setText(p.celularAlumno.isEmpty() ? p.celular : p.celularAlumno);
             txtCorreo.setText(p.correo);
             txtSeguro.setText(p.seguro);
+            txtEmergNombre.setText(p.emergenciaNombre);
+            txtEmergTel.setText(p.emergenciaTelefono);
+            chkConsentimiento.setSelected(p.consentimiento);
+            try {
+                rutaFoto = com.cdtm.erp.service.PreRegistroService.guardarFoto(p.fotoBase64,
+                        java.nio.file.Paths.get(System.getProperty("user.home"), ".cdtm_erp", "fotos"), p.codigo);
+            } catch (IOException fotoNoGuardada) {
+                rutaFoto = "";   // se puede elegir la foto a mano en recepcion
+            }
+            actualizarVistaFoto(rutaFoto);
+            txtApodDni.setText(p.dniApoderado);
             txtApodNombre.setText(p.apoderado);
+            if (!p.parentesco.isEmpty()) {
+                cmbParentesco.setSelectedItem(p.parentesco);
+            }
             txtApodCelular.setText(p.celular);
             if (!p.sedeId.isEmpty()) {
                 Combos.llenar(cmbSedePrincipal, opcionesSedesActuales(p.sedeId), p.sedeId);
                 sedesHabilitadas.clear();
                 sedesHabilitadas.add(p.sedeId);
+                sedesHabilitadas.addAll(com.cdtm.erp.service.PreRegistroService.sedesHabilitadas(p));
                 redibujarChipsSedes();
             }
             if (!p.deporteId.isEmpty()) {
                 Combos.llenar(cmbDeporte, opcionesDeportesActuales(), p.deporteId);
             }
-            cargarHorariosFiltrados(null);
+            cargarHorariosFiltrados(p.horarioId.isEmpty() ? null : p.horarioId);
+            if (!p.modalidadFormativa.isEmpty()) {
+                cmbModalidad.setSelectedItem(p.modalidadFormativa);
+            }
+            if (p.planMeses > 0) {   // Opcion compara por clave; 0 = a definir, se deja el plan por defecto
+                cmbPlanMeses.setSelectedItem(new Opcion(String.valueOf(p.planMeses), ""));
+            }
+            // Condicion / Beca, Estado, montos y pago quedan con los valores por defecto para la administradora.
         } finally {
             cargando = false;
         }
@@ -1162,7 +1184,8 @@ public class Matricula extends JFrame {
         for (String c : com.cdtm.erp.service.PreRegistroService.camposFaltantes(p)) {
             javax.swing.JComponent comp = "dni".equals(c) ? txtDni : "sexo".equals(c) ? cmbSexo
                     : "fecha_nacimiento".equals(c) ? txtFechaNac : "deporte".equals(c) ? cmbDeporte
-                    : "sede".equals(c) ? cmbSedePrincipal : "apoderado".equals(c) ? txtApodNombre
+                    : "sede".equals(c) ? cmbSedePrincipal : "horario".equals(c) ? cmbHorario
+                    : "apoderado".equals(c) ? txtApodNombre
                     : "celular".equals(c) ? txtCelular : "correo".equals(c) ? txtCorreo : txtSeguro;
             Color original = comp.getBackground();
             comp.setBackground(faltante);

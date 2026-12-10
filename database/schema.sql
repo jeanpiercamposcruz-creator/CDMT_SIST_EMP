@@ -314,5 +314,16 @@ CREATE TABLE IF NOT EXISTS preregistro_solicitudes (
     requiere_ayuda INTEGER NOT NULL DEFAULT 0 CHECK (requiere_ayuda IN (0, 1)),
     intentos_fallidos INTEGER NOT NULL DEFAULT 0,
     estado TEXT NOT NULL DEFAULT 'Pendiente' CHECK (estado IN ('Pendiente', 'Atendido', 'Expirado')),
+    celular_alumno TEXT NOT NULL DEFAULT '',
+    contacto_emergencia_nombre TEXT NOT NULL DEFAULT '',
+    contacto_emergencia_telefono TEXT NOT NULL DEFAULT '',
+    foto_base64 TEXT NOT NULL DEFAULT '',
+    consentimiento_datos INTEGER NOT NULL DEFAULT 0,
+    dni_apoderado TEXT NOT NULL DEFAULT '',
+    parentesco TEXT NOT NULL DEFAULT '',
+    horario_id TEXT NOT NULL DEFAULT '',
+    sedes_habilitadas TEXT NOT NULL DEFAULT '',
+    modalidad_formativa TEXT NOT NULL DEFAULT '',
+    plan_meses INTEGER NOT NULL DEFAULT 0,
     creado_en TEXT NOT NULL
 );

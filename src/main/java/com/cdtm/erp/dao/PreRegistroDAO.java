@@ -95,6 +95,17 @@ public class PreRegistroDAO {
         p.observaciones = nz(rs.getString("observaciones"));
         p.requiereAyuda = rs.getBoolean("requiere_ayuda");
         p.intentosFallidos = rs.getInt("intentos_fallidos");
+        p.celularAlumno = nz(rs.getString("celular_alumno"));
+        p.emergenciaNombre = nz(rs.getString("contacto_emergencia_nombre"));
+        p.emergenciaTelefono = nz(rs.getString("contacto_emergencia_telefono"));
+        p.fotoBase64 = nz(rs.getString("foto_base64"));
+        p.consentimiento = rs.getBoolean("consentimiento_datos");
+        p.dniApoderado = nz(rs.getString("dni_apoderado"));
+        p.parentesco = nz(rs.getString("parentesco"));
+        p.horarioId = nz(rs.getString("horario_id"));
+        p.sedesHabilitadas = nz(rs.getString("sedes_habilitadas"));
+        p.modalidadFormativa = nz(rs.getString("modalidad_formativa"));
+        p.planMeses = rs.getInt("plan_meses");
         p.estado = nz(rs.getString("estado"));
         p.creadoEn = nz(rs.getString("creado_en"));
         return p;
