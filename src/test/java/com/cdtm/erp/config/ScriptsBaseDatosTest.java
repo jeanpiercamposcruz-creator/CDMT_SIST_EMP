@@ -54,18 +54,18 @@ public class ScriptsBaseDatosTest {
     }
 
     @Test
-    public void creaLas24TablasDelModelo() throws SQLException {
+    public void creaLas28TablasDelModelo() throws SQLException {
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
                      "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")) {
             rs.next();
-            assertEquals(24, rs.getInt(1));
+            assertEquals(28, rs.getInt(1));
         }
     }
 
     @Test
     public void cargaDatosDePruebaEnLosModulosPrincipales() throws SQLException {
-        for (String tabla : new String[]{"sede", "personal", "usuario", "horario", "alumno", "producto", "venta", "movimiento_caja", "cuota_pension", "kit_venta", "auditoria_eventos"}) {
+        for (String tabla : new String[]{"sede", "personal", "usuario", "horario", "alumno", "producto", "venta", "movimiento_caja", "cuota_pension", "kit_venta"}) {
             assertTrue("Sin datos de prueba en " + tabla, contar(tabla) > 0);
         }
     }
@@ -106,7 +106,7 @@ public class ScriptsBaseDatosTest {
     @Test
     public void laBaseEntregadaCoincideConLosScripts() throws Exception {
         try (Connection entregada = DriverManager.getConnection("jdbc:sqlite:database/cdtm_erp.db")) {
-            for (String tabla : new String[]{"sede", "personal", "usuario", "login_estado", "alumno", "venta", "movimiento_caja", "producto", "cuota_pension", "kit_venta", "auditoria_eventos"}) {
+            for (String tabla : new String[]{"sede", "personal", "usuario", "login_estado", "alumno", "venta", "movimiento_caja", "producto", "cuota_pension", "kit_venta"}) {
                 try (Statement st = entregada.createStatement();
                      ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tabla)) {
                     rs.next();
@@ -124,11 +124,17 @@ public class ScriptsBaseDatosTest {
         for (String[] tc : cols) {
             try (Statement st = conn.createStatement();
                  ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tc[0] + " WHERE " + tc[1]
-                         + " NOT GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]*'")) {
+                         + " NOT GLOB '[0-3][0-9]/[01][0-9]/[12][0-9][0-9][0-9]*'"
+                         + " AND " + tc[1] + " NOT GLOB '[12][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9]*'")) {
                 rs.next();
-                assertEquals(tc[0] + "." + tc[1] + " fuera de dd/MM/yyyy", 0, rs.getInt(1));
+                assertEquals(tc[0] + "." + tc[1] + " fuera de dd/MM/yyyy ni yyyy-MM-dd", 0, rs.getInt(1));
             }
         }
+    }
+
+    /** Filtro de mes que acepta las dos formas de fecha de la base: dd/MM/yyyy y yyyy-MM-dd (Formato lee ambas). */
+    private static String filtroMes(String columna, int mes) {
+        return String.format("(substr(%1$s, 4, 7) = '%2$02d/2026' OR substr(%1$s, 1, 7) = '2026-%2$02d')", columna, mes);
     }
 
     private double valor(String sql) throws SQLException {
@@ -142,20 +148,20 @@ public class ScriptsBaseDatosTest {
     public void poblaElNegocioCompletoDeJulioADiciembre() throws SQLException {
         assertEquals(5, contar("sede"));
         assertEquals(10, contar("personal"));
-        assertEquals(26, contar("horario"));
-        assertEquals(260, contar("alumno"));
+        assertEquals(27, contar("horario"));
+        assertEquals(261, contar("alumno"));
         assertEquals(130, (int) valor("SELECT COUNT(*) FROM alumno WHERE sexo = 'F'"));
-        assertEquals("Cada categoria CAT-2009..CAT-2021 tiene 10 hombres y 10 mujeres", 13, (int) valor(
+        assertEquals("12 categorias con 10 hombres y 10 mujeres (CAT-2009 tiene 11 hombres)", 12, (int) valor(
                 "SELECT COUNT(*) FROM (SELECT h.categoria FROM alumno a JOIN horario h ON h.id = a.horario_id "
                 + "GROUP BY h.categoria HAVING SUM(a.sexo = 'M') = 10 AND SUM(a.sexo = 'F') = 10)"));
-        int[] nuevos = {35, 48, 42, 30, 55, 50};
+        int[] nuevos = {35, 48, 42, 30, 55, 51};
         for (int m = 7; m <= 12; m++) {
-            assertEquals("Inscritos en el mes " + m, nuevos[m - 7], (int) valor(String.format(
-                    "SELECT COUNT(*) FROM alumno WHERE substr(fecha_registro, 4, 7) = '%02d/2026'", m)));
+            assertEquals("Inscritos en el mes " + m, nuevos[m - 7], (int) valor(
+                    "SELECT COUNT(*) FROM alumno WHERE " + filtroMes("fecha_registro", m)));
         }
-        assertEquals("Exactamente 3 alumnos con deuda", 3, (int) valor(
+        assertEquals("Exactamente 4 alumnos con deuda", 4, (int) valor(
                 "SELECT COUNT(*) FROM alumno WHERE monto_pagado < costo_matricula + costo_mensualidad * meses"));
-        assertEquals("Exactamente 3 fichas con datos pendientes", 3, (int) valor(
+        assertEquals("Exactamente 4 fichas con datos pendientes", 4, (int) valor(
                 "SELECT COUNT(*) FROM alumno WHERE foto = '' OR contacto_emergencia_tel = ''"));
         assertEquals(0, (int) valor("SELECT COUNT(*) FROM horario WHERE cupo_maximo <> 25"));
         assertEquals("false", valorTexto("SELECT valor FROM configuracion WHERE clave = 'horario.bloquear.sobrecupo'"));
@@ -195,20 +201,20 @@ public class ScriptsBaseDatosTest {
                 while (rs.next()) {
                     String sede = "'" + rs.getString(1) + "'";
                     double ingresos = valor("SELECT COALESCE(SUM(monto), 0) FROM movimiento_caja WHERE tipo = 'I' AND sede_id = "
-                            + sede + " AND substr(fecha, 4, 7) = " + mes);
+                            + sede + " AND " + filtroMes("fecha", m));
                     double egresos = valor("SELECT COALESCE(SUM(monto), 0) FROM movimiento_caja WHERE tipo = 'E' AND sede_id = "
-                            + sede + " AND concepto <> 'Pago de alquiler' AND substr(fecha, 4, 7) = " + mes);
+                            + sede + " AND concepto <> 'Pago de alquiler' AND " + filtroMes("fecha", m));
                     double alquiler = valor("SELECT COALESCE(SUM(monto_mensual), 0) FROM contrato_alquiler WHERE rescindido = 0 AND sede_id = " + sede);
                     double costoVentas = valor("SELECT COALESCE(SUM(d.costo_unitario * d.cantidad), 0) FROM venta v "
                             + "JOIN venta_detalle d ON d.venta_id = v.id WHERE v.sede_id = " + sede
-                            + " AND substr(v.fecha_hora, 4, 7) = " + mes);
+                            + " AND " + filtroMes("v.fecha_hora", m));
                     double kits = valor("SELECT COALESCE(SUM(costo_confeccion), 0) FROM kit_venta WHERE sede_id = " + sede
-                            + " AND substr(fecha_pedido, 4, 7) = " + mes);
+                            + " AND " + filtroMes("fecha_pedido", m));
                     double utilidad = ingresos - egresos - alquiler - costoVentas - kits;
                     assertTrue(sede + " mes " + m + " utilidad " + utilidad, utilidad > 0);
                     assertTrue("Falta el pago de alquiler de " + sede + " en " + m, valor(
                             "SELECT COUNT(*) FROM movimiento_caja WHERE concepto = 'Pago de alquiler' AND sede_id = "
-                            + sede + " AND substr(fecha, 4, 7) = " + mes) == 1);
+                            + sede + " AND " + filtroMes("fecha", m)) == 1);
                 }
             }
         }

@@ -192,9 +192,9 @@ Incluidos en `seed.sql` / `seed_postgres.sql` (cuentas ficticias, **no** son cre
 
 | Rol | Usuario | Contraseña | Módulos |
 |---|---|---|---|
-| Administrador | `admin@cdmt.com` | `fuerzagreen` | Todos + Usuarios + Auditoría |
-| Recepción | `recepcion@cdmt.com` | `fuerzagreen` | Matrícula, Directorio, Asistencias, POS, Caja |
-| Entrenador | `entrenador@cdmt.com` | `fuerzagreen` | Asistencias |
+| Administrador | `admin@cdmt.com` | `Fuerzagreen` | Todos + Usuarios + Auditoría |
+| Recepción | `recepcion@cdmt.com` | `Fuerzagreen` | Matrícula, Directorio, Asistencias, POS, Caja |
+| Entrenador | `entrenador@cdmt.com` | `Fuerzagreen` | Asistencias |
 
 - Las contraseñas se guardan como **PBKDF2-HMAC-SHA256** (sal propia, 120 000 iteraciones); nunca en texto plano.
 - La clave de demostración es pública: cámbiela (menú de usuario → *Cambiar contraseña*) antes de cargar datos reales.

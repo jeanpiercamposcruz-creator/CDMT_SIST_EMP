@@ -19,9 +19,9 @@ public final class Seguridad {
 
     /** Credenciales de demostración creadas automáticamente en la primera ejecución. */
     public static final String USUARIO_DEMO = "admin@cdmt.com";
-    public static final String CLAVE_DEMO = "fuerzagreen";
-    public static final String SAL_DEMO = "0de3eba0866af097e9da22efb2dc2cef";
-    public static final String HUELLA_CLAVE_DEMO = "208008896b25a35e75e04374978d8e8713c42f2b14e4978ef3a937fb8baa862c";
+    public static final String CLAVE_DEMO = "Fuerzagreen";
+    public static final String SAL_DEMO = "9edb7db7a388a1808875ae9b364cc6f9";
+    public static final String HUELLA_CLAVE_DEMO = "9f93ed5275b1695ff5e079ff6fdd7157476fa9d4272bc548b60fd1ba43fff8d8";
 
     private Seguridad() {
     }

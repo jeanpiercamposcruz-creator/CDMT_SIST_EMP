@@ -63,6 +63,7 @@ public class PreRegistroDAOTest {
              Statement st = c.createStatement()) {
             st.executeUpdate(new String(Files.readAllBytes(Paths.get("database/schema.sql")), StandardCharsets.UTF_8));
             st.executeUpdate(new String(Files.readAllBytes(Paths.get("database/seed.sql")), StandardCharsets.UTF_8));
+            st.executeUpdate("DELETE FROM preregistro_solicitudes");  // el seed trae 2 solicitudes que este test no cuenta
             int alumnos = contar(st, "alumno");
             String sql = "INSERT INTO preregistro_solicitudes (codigo_solicitud, modalidad, nombres, apellidos, requiere_ayuda, estado, creado_en) VALUES ";
             st.executeUpdate(sql + "('PR-AAAAAA1','Presencial','A','A',0,'Pendiente','08/12/2026 18:00:00')");  // ayer: se purga
