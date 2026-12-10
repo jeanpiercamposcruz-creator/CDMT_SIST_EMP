@@ -1,6 +1,6 @@
 -- ============================================================================
 -- CDTM_ERP V3 - Esquema relacional para SQLite (modo local / sin conexion)
--- 22 tablas: 20 del negocio + sesiones_activas (presencia) + auditoria_eventos.
+-- 28 tablas: 26 del negocio + sesiones_activas (presencia) + auditoria_eventos.
 -- La aplicacion crea/migra estas tablas sola al iniciar (ConexionDB, PresenciaService,
 -- AuditoriaService); este script sirve para crear la base a mano o desde DB Browser.
 -- ============================================================================
@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS sede (
     tipo_alquiler   TEXT NOT NULL CHECK (tipo_alquiler IN ('Mensual', 'Por hora', 'Anual')),
     costo_mensual   REAL NOT NULL DEFAULT 0 CHECK (costo_mensual >= 0),
     centro_costo_id TEXT NOT NULL DEFAULT '',
-    activa          INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1))
+    activa          INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+    version         INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS contrato_alquiler (
@@ -38,6 +39,7 @@ CREATE TABLE IF NOT EXISTS contrato_alquiler (
     arrendador    TEXT NOT NULL DEFAULT '',
     observaciones TEXT NOT NULL DEFAULT '',
     rescindido    INTEGER NOT NULL DEFAULT 0 CHECK (rescindido IN (0, 1)),
+    version       INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (sede_id) REFERENCES sede(id) ON UPDATE CASCADE ON DELETE CASCADE
 );
 
@@ -64,7 +66,8 @@ CREATE TABLE IF NOT EXISTS personal (
     fecha_fin         TEXT,
     sueldo_fijo       REAL NOT NULL DEFAULT 0 CHECK (sueldo_fijo >= 0),
     jornada           TEXT NOT NULL DEFAULT 'Tiempo completo',
-    permite_multisede INTEGER NOT NULL DEFAULT 0 CHECK (permite_multisede IN (0, 1))
+    permite_multisede INTEGER NOT NULL DEFAULT 0 CHECK (permite_multisede IN (0, 1)),
+    version           INTEGER NOT NULL DEFAULT 0
 );
 
 -- Cuentas de acceso al sistema (usuario + contraseña cifrada con PBKDF2 y sal).
@@ -78,6 +81,7 @@ CREATE TABLE IF NOT EXISTS usuario (
     personal_id   TEXT,
     activo        INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
     ultimo_acceso TEXT,
+    clave_cambiada_en TEXT,
     creado_en     TEXT NOT NULL DEFAULT '',
     FOREIGN KEY (personal_id) REFERENCES personal(id) ON UPDATE CASCADE ON DELETE SET NULL
 );
@@ -112,6 +116,7 @@ CREATE TABLE IF NOT EXISTS horario (
     hora_fin    TEXT NOT NULL CHECK (length(hora_fin) = 5 AND hora_fin > hora_inicio),
     dias_semana TEXT NOT NULL DEFAULT 'Lun - Mié - Vie',
     cupo_maximo INTEGER NOT NULL DEFAULT 25 CHECK (cupo_maximo > 0),
+    version     INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (sede_id)    REFERENCES sede(id)    ON UPDATE CASCADE ON DELETE RESTRICT,
     FOREIGN KEY (deporte_id) REFERENCES deporte(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
@@ -153,6 +158,7 @@ CREATE TABLE IF NOT EXISTS alumno (
     apoderado_dni              TEXT NOT NULL DEFAULT '',
     apoderado_parentesco       TEXT NOT NULL DEFAULT '',
     metodo_pago                TEXT NOT NULL DEFAULT 'Efectivo',
+    version                    INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (deporte_id) REFERENCES deporte(id) ON UPDATE CASCADE ON DELETE RESTRICT,
     FOREIGN KEY (sede_id)    REFERENCES sede(id)    ON UPDATE CASCADE ON DELETE RESTRICT,
     FOREIGN KEY (horario_id) REFERENCES horario(id) ON UPDATE CASCADE ON DELETE SET NULL
@@ -221,9 +227,12 @@ CREATE TABLE IF NOT EXISTS movimiento_caja (
     detalle    TEXT NOT NULL DEFAULT '',
     monto      REAL NOT NULL CHECK (monto >= 0),
     origen     TEXT,
+    referencia TEXT,
     medio_pago TEXT NOT NULL DEFAULT 'Efectivo',
     FOREIGN KEY (sede_id) REFERENCES sede(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_caja_referencia ON movimiento_caja (referencia) WHERE referencia IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS producto (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -234,7 +243,8 @@ CREATE TABLE IF NOT EXISTS producto (
     costo_unitario REAL NOT NULL DEFAULT 0 CHECK (costo_unitario >= 0),
     stock          INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     imagen         TEXT NOT NULL DEFAULT '',
-    activo         INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
+    activo         INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+    version        INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS venta (
@@ -340,3 +350,52 @@ CREATE TABLE IF NOT EXISTS asistencia_sesiones_escaner (
     activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
     FOREIGN KEY (sede_id) REFERENCES sede(id) ON UPDATE CASCADE ON DELETE CASCADE
 );
+
+-- Contadores de numeracion (comprobantes y codigos de entidades)
+CREATE TABLE IF NOT EXISTS correlativo (
+    entidad TEXT PRIMARY KEY,
+    prefijo TEXT NOT NULL DEFAULT '',
+    ancho   INTEGER NOT NULL DEFAULT 8 CHECK (ancho BETWEEN 1 AND 12),
+    ultimo  INTEGER NOT NULL DEFAULT 0 CHECK (ultimo >= 0)
+);
+
+-- Cola de correos (recuperacion de clave, alertas): se reintenta hasta enviarse
+CREATE TABLE IF NOT EXISTS correo_saliente (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    tipo         TEXT NOT NULL CHECK (tipo IN ('RECUPERACION', 'ALERTA_BLOQUEO', 'CLAVE_CAMBIADA')),
+    destinatario TEXT NOT NULL,
+    asunto       TEXT NOT NULL,
+    cuerpo       TEXT NOT NULL,
+    creado_en    TEXT NOT NULL DEFAULT '',
+    enviado_en   TEXT,
+    intentos     INTEGER NOT NULL DEFAULT 0,
+    ultimo_error TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_correo_pendiente ON correo_saliente (id) WHERE enviado_en IS NULL;
+
+-- Codigos de recuperacion de clave (hash PBKDF2, nunca en claro)
+CREATE TABLE IF NOT EXISTS recuperacion_clave (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id  INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    codigo_hash TEXT NOT NULL,
+    sal         TEXT NOT NULL,
+    creado_en   TEXT NOT NULL DEFAULT '',
+    expira_en   TEXT NOT NULL DEFAULT '',
+    intentos    INTEGER NOT NULL DEFAULT 0 CHECK (intentos >= 0),
+    validado_en TEXT,
+    usado_en    TEXT,
+    anulado_en  TEXT,
+    equipo      TEXT NOT NULL DEFAULT ''
+);
+
+-- Sesiones de usuario por PC (cierre por cambio de clave o inactividad)
+CREATE TABLE IF NOT EXISTS sesion (
+    id            TEXT PRIMARY KEY,
+    usuario_id    INTEGER NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    equipo        TEXT NOT NULL DEFAULT '',
+    iniciada_en   TEXT NOT NULL DEFAULT '',
+    ultimo_latido TEXT NOT NULL DEFAULT '',
+    revocada_en   TEXT,
+    motivo        TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sesion_usuario_activa ON sesion (usuario_id) WHERE revocada_en IS NULL;
