@@ -23,11 +23,11 @@ Grupo: **G3**
 | # | Módulo | Descripción | Roles |
 |---|---|---|---|
 | 1 | Sedes y Alquileres | Sedes, centros de costo y contratos de alquiler sin cruces de fechas, baja lógica, exportación a Excel y contrato en PDF. | ADMIN |
-| 2 | Personal y Entrenadores | Datos y contratos, sedes asignadas, certificaciones, asistencia/horas y pago mensual con boleta (PDF) enviado a Caja. | ADMIN |
+| 2 | Personal y Entrenadores | Datos y contratos, sedes asignadas, certificaciones, asistencia/horas, pago mensual con boleta (PDF) enviado a Caja y **fotocheck con QR** (`CarnetQrDialog`). | ADMIN |
 | 3 | Horarios y Categorías | Deportes, categorías por año de nacimiento, días, cupo máximo y profesores asignados. | ADMIN |
 | 4 | Matrículas | Alumno y apoderado (consulta DNI/RUC vía RENIEC/SUNAT), sedes habilitadas, cupos en vivo, cronograma de cuotas y **carnet con QR**. | ADMIN, RECEPCION |
-| 5 | Directorio de Alumnos | Consulta con filtros (estado, datos incompletos, morosos) y **mensajería a apoderados** por WhatsApp/correo. | ADMIN, RECEPCION |
-| 6 | Toma de Asistencias | Alumnos y profesores; marcación por código/DNI/PIN, **escáner QR** (cámara web o lector USB), horas trabajadas y pago de campo enviado a Caja. | ADMIN, RECEPCION, ENTRENADOR |
+| 5 | Directorio de Alumnos | Consulta con filtros (estado, datos incompletos, morosos, **salidas imprevistas**: permanencia de 30 min o menos y salida más de 10 min antes del fin de la clase) y **mensajería a apoderados** por WhatsApp/correo. | ADMIN, RECEPCION |
+| 6 | Toma de Asistencias | Alumnos y profesores; marcación por código/DNI/PIN, **escáner QR** (cámara web o lector USB), **escáner móvil QR** (`web-preregistro/escaner.html`) con registro automático de entrada/salida, horas trabajadas y pago de campo enviado a Caja. Asistencia solo el día del turno y dentro de la ventana inicio − 15 min a fin + 15 min (`asistencia.validar.horario.estricto`). | ADMIN, RECEPCION, ENTRENADOR |
 | 7 | Punto de Venta (POS) | Catálogo, carrito, stock, efectivo/tarjeta/**Yape-Plin con QR**, vuelto, anulación y comprobante B001 en PDF/PNG. | ADMIN, RECEPCION |
 | 8 | Caja Chica y Finanzas | Ingresos y egresos por sede integrados con matrículas, cuotas, campo, POS y planillas. | ADMIN, RECEPCION |
 | 9 | Dashboard Gerencial | Utilidad neta mensual por sede, KPIs (morosos, matrículas) y gráficos. | ADMIN |
@@ -35,6 +35,7 @@ Grupo: **G3**
 | 11 | **Monitor de equipos conectados** | Cápsula “Equipos conectados (n)” en la barra superior: PCs con el ERP abierto, por latidos cada 8 s en `sesiones_activas`. | todos |
 | 12 | **Sincronización híbrida** | Lectura de cambios de otras PCs, caché local y cola offline que se sube sola al volver la conexión. | todos |
 | 13 | Usuarios y seguridad | Gestión de cuentas por rol, cambio y recuperación de contraseña por correo, bloqueo escalonado del login. | ADMIN (cambio de clave: todos) |
+| 14 | **Pre-registro Web** | Formulario público para padres (`web-preregistro/index.html`) desplegado en Vercel, con código QR. Recepción acepta cada solicitud y la pasa a Matrícula. | Público (web); ADMIN, RECEPCION (ERP) |
 
 Los permisos por rol están en `service/Permisos.java`.
 
@@ -71,7 +72,11 @@ NRC4991_CDMT_Proyecto/
 │   ├── cdtm_erp.db               SQLite ya generada con schema.sql + seed.sql
 │   ├── schema_postgres.sql       Supabase: esquema cdtm, funciones, triggers, auditoría
 │   ├── seed_postgres.sql         Supabase: datos de prueba
-│   └── auditoria_eventos.sql     Supabase: migración incremental (sesiones_activas + auditoria_eventos)
+│   ├── preregistro_postgres.sql  Supabase: tabla temporal y función del pre-registro web
+│   └── escaner_postgres.sql      Supabase: sesiones del escáner QR y sus funciones RPC
+├── web-preregistro/
+│   ├── index.html                Formulario público de pre-registro (Vercel)
+│   └── escaner.html              Escáner móvil de asistencia por QR (Vercel)
 ├── docs/
 │   ├── arquitectura.md           Capas, flujo híbrido, latidos de presencia y auditoría
 │   └── modelo_datos.md           Tablas, claves y restricciones
@@ -131,6 +136,8 @@ Edite `config.properties` (está en `.gitignore`; nunca suba credenciales):
 | `smtp.recovery.to` | Buzón que recibe códigos y alertas (por defecto `smtp.user`) | no |
 | `api.reniec.url`, `api.sunat.url`, `api.reniec.token` | Consulta de DNI/RUC (Decolecta) | no |
 | `pos.yape.qr`, `pos.yape.titular` | Imagen del QR Yape/Plin y titular mostrados en el POS | no |
+| `preregistro.url` | URL del pre-registro web (QR que se muestra a los padres) | no (por defecto `https://cdtm-preregistro.vercel.app`) |
+| `asistencia.validar.horario.estricto` | `true`: asistencia solo el día del turno y dentro de inicio − 15 min a fin + 15 min; `false`: sin restricción | no (por defecto `true`) |
 
 Sin `config.properties` el sistema arranca en SQLite con `database/cdtm_erp.db`.
 
@@ -153,7 +160,8 @@ Si se borra el archivo, la aplicación vuelve a crear las tablas y la cuenta `ad
 
 1. `database/schema_postgres.sql` — extensiones, esquema `cdtm`, tablas (incluye `sesiones_activas` y `public.auditoria_eventos`), funciones y triggers.
 2. `database/seed_postgres.sql` — datos de prueba y correlativos.
-3. *(solo si su base se creó con una versión anterior del script)* `database/auditoria_eventos.sql` — agrega `sesiones_activas` y `auditoria_eventos` sin tocar lo demás.
+3. `database/preregistro_postgres.sql` — tabla temporal del pre-registro web y la función pública `public.preregistro_enviar`.
+4. `database/escaner_postgres.sql` — tabla `cdtm.asistencia_sesiones_escaner` y las dos funciones RPC que usa el escáner móvil.
 
 Luego, en `config.properties`: `db.motor=postgres` y la URL del **pooler** de Supabase, por ejemplo
 `jdbc:postgresql://<HOST-POOLER>:5432/postgres?sslmode=require&stringtype=unspecified&currentSchema=cdtm,public,extensions`.
@@ -196,10 +204,19 @@ Incluidos en `seed.sql` / `seed_postgres.sql` (cuentas ficticias, **no** son cre
 
 ## 8. Datos de prueba incluidos
 
-5 sedes con centros de costo y contratos, 2 deportes, 3 horarios, 3 registros de personal (uno por rol) y
-3 cuentas de acceso, 3 alumnos con **6 cuotas** (pagadas, pendientes y una vencida → aparece en *Morosos*),
-2 asistencias, 2 pedidos de kits, 11 productos, 3 ventas con comprobante, 7 movimientos de caja y 4 eventos
-de auditoría. `sesiones_activas` queda vacía: la llenan los latidos de las PCs conectadas.
+Datos de `database/seed_postgres.sql` (Supabase), con operación de julio a diciembre de 2026:
+
+- **5 sedes** (San Juan, Estete, La Canchita, Ubatuba y Pacific), cada una con centro de costo y contrato de alquiler.
+- **260 alumnos activos**: 20 por categoría, 10 hombres y 10 mujeres. Por sede: Estete 60, Pacific 60,
+  La Canchita 51, Ubatuba 45 y San Juan 44. Dos deportes (fútbol 143 alumnos, vóley 117).
+- **10 registros de personal**: 1 administradora, 1 recepcionista y **8 entrenadores**; 3 cuentas de acceso.
+- **26 horarios** sin cruces, con sus profesores asignados.
+- **868 cuotas** de pensión (pagadas, pendientes y vencidas; los alumnos con deuda aparecen en *Morosos*),
+  **904 asistencias**, 24 pedidos de kits y 11 productos.
+- **1 295 ventas POS** (2 177 líneas de detalle) y **2 463 movimientos de caja**.
+- 5 eventos de auditoría de ejemplo. `sesiones_activas` queda vacía: la llenan los latidos de las PCs conectadas.
+
+La versión SQLite (`database/seed.sql`) es un script aparte para el modo local y no se describe aquí.
 
 ## 9. Limitaciones actuales
 
@@ -213,4 +230,5 @@ de auditoría. `sesiones_activas` queda vacía: la llenan los latidos de las PCs
 
 ## 10. Repositorio
 
-[https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP](https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP)
+- Repositorio GitHub: [https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP](https://github.com/jeanpiercamposcruz-creator/CDMT_SIST_EMP)
+- Pre-registro web y escáner móvil (Vercel): [https://cdtm-preregistro.vercel.app](https://cdtm-preregistro.vercel.app)
