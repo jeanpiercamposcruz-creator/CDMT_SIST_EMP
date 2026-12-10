@@ -159,7 +159,7 @@ public final class PanelMensajeriaFlotante extends JPanel {
         arriba.setOpaque(false);
         arriba.add(txtBusqueda, BorderLayout.NORTH);
 
-        JPanel fila = new JPanel(new GridLayout(1, 3, 6, 0));
+        JPanel fila = new JPanel(new GridLayout(2, 2, 6, 6));
         fila.setOpaque(false);
         Motivo[] motivos = Motivo.values();
         for (int i = 0; i < motivos.length; i++) {
@@ -274,6 +274,8 @@ public final class PanelMensajeriaFlotante extends JPanel {
                 return "No hay alumnos con deuda pendiente";
             case INCOMPLETO:
                 return "No hay fichas con datos incompletos";
+            case SALIDA:
+                return "No hay salidas imprevistas";
             default:
                 return "No hay inasistencias registradas";
         }
@@ -291,6 +293,9 @@ public final class PanelMensajeriaFlotante extends JPanel {
                 return alumnos + " · " + Formato.dinero(total) + " por cobrar";
             case INCOMPLETO:
                 return alumnos + " con datos faltantes en su ficha";
+            case SALIDA:
+                java.time.LocalDate s = NotificacionPadresService.fechaSalidas();
+                return s == null ? alumnos : alumnos + " · " + Formato.fecha(s);
             default:
                 java.time.LocalDate f = NotificacionPadresService.fechaInasistencias();
                 if (f == null) {
@@ -610,7 +615,8 @@ public final class PanelMensajeriaFlotante extends JPanel {
             String dni = c.getAlumno().getDni() == null || c.getAlumno().getDni().isEmpty() ? "sin DNI"
                     : "DNI " + c.getAlumno().getDni();
             g.drawString(ComponentesMensajeria.elipsis(c.getAlumno().getId() + "  ·  " + dni, fm, max), x, top + 39);
-            String apod = c.getApoderado().isEmpty() ? "Apoderado no registrado" : "Apoderado: " + c.getApoderado();
+            String apod = !c.getHoras().isEmpty() ? c.getHoras()
+                    : c.getApoderado().isEmpty() ? "Apoderado no registrado" : "Apoderado: " + c.getApoderado();
             g.drawString(ComponentesMensajeria.elipsis(apod, fm, max), x, top + 55);
 
             int finBadges = ComponentesMensajeria.pintarInsignias(g, x, top + 77, c);

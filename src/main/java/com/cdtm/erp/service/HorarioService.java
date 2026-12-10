@@ -1,10 +1,14 @@
 package com.cdtm.erp.service;
 
+import com.cdtm.erp.config.ConexionDB;
 import com.cdtm.erp.model.CertificacionPersonal;
 import com.cdtm.erp.model.Horario;
 import com.cdtm.erp.model.Personal;
+import java.sql.SQLException;
 import java.text.Normalizer;
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 
@@ -15,7 +19,43 @@ import java.util.Locale;
  */
 public final class HorarioService {
 
+    /** Minutos antes del inicio y despues del fin en que se puede marcar asistencia. */
+    public static final int MARGEN_VENTANA_MIN = 15;
+
     private HorarioService() {
+    }
+
+    /**
+     * Asistencia solo el dia del turno y dentro de [inicio - 15 min, fin + 15 min]. Se desactiva con
+     * {@code asistencia.validar.horario.estricto=false}. La RPC del escaner aplica la misma regla.
+     *
+     * @return mensaje del bloqueo, o {@code null} si se puede marcar
+     */
+    public static String validarVentanaAsistencia(Horario horario, LocalDateTime ahora) {
+        if (!horarioEstricto() || enVentana(horario, ahora)) {
+            return null;
+        }
+        return "Turno no habilitado a esta hora. Su horario es " + horario.getDiasSemana() + " de "
+                + horario.getHoraInicio() + " a " + horario.getHoraFin();
+    }
+
+    private static boolean enVentana(Horario h, LocalDateTime ahora) {
+        try {
+            int min = ahora.getHour() * 60 + ahora.getMinute();
+            return h.ocurreEn(ahora.getDayOfWeek())
+                    && min >= LocalTime.parse(h.getHoraInicio()).toSecondOfDay() / 60 - MARGEN_VENTANA_MIN
+                    && min <= LocalTime.parse(h.getHoraFin()).toSecondOfDay() / 60 + MARGEN_VENTANA_MIN;
+        } catch (RuntimeException ex) {
+            return false; // horario sin horas validas
+        }
+    }
+
+    public static boolean horarioEstricto() {
+        try {
+            return !"false".equalsIgnoreCase(ConexionDB.propiedad("asistencia.validar.horario.estricto"));
+        } catch (SQLException ex) {
+            return true;
+        }
     }
 
     /**

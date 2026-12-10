@@ -44,6 +44,24 @@ public class NotificacionPadresServiceTest {
     private final List<Alumno> alumnos = new ArrayList<Alumno>(Arrays.asList(conDeuda, alDia, incompleto));
 
     @Test
+    public void salidaImprevistaSoloSiEstuvoPocoYFaltabaClase() {
+        com.cdtm.erp.model.Horario h = new com.cdtm.erp.model.Horario("H1", "S1", "D1", 2015, "16:00", "18:00", null);
+        assertTrue(NotificacionPadresService.esSalidaImprevista(marca("16:00", "16:30"), h));
+        assertFalse(NotificacionPadresService.esSalidaImprevista(marca("16:00", "16:31"), h));
+        // llego tarde y salio 5 minutos antes del fin: salida normal
+        assertFalse(NotificacionPadresService.esSalidaImprevista(marca("17:35", "17:55"), h));
+        assertFalse(NotificacionPadresService.esSalidaImprevista(marca("16:00", "17:55"), h));
+        assertFalse(NotificacionPadresService.esSalidaImprevista(marca("16:00", ""), h));
+    }
+
+    private static Asistencia marca(String entrada, String salida) {
+        Asistencia a = new Asistencia(LocalDate.now(), Asistencia.TIPO_ALUMNO, "AL-001", "H1", true, null);
+        a.setHoraEntrada(entrada);
+        a.setHoraSalida(salida);
+        return a;
+    }
+
+    @Test
     public void saludoSegunLaHora() {
         assertEquals("Buenos días", NotificacionPadresService.saludo(LocalTime.of(0, 0)));
         assertEquals("Buenos días", NotificacionPadresService.saludo(LocalTime.of(11, 59)));

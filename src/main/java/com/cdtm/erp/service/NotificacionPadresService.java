@@ -39,7 +39,8 @@ public final class NotificacionPadresService {
     public enum Motivo {
         DEUDA("Deuda", "aviso de pago pendiente", "Deuda pendiente"),
         INCOMPLETO("Incompleto", "datos pendientes de la ficha", "Datos incompletos del expediente"),
-        INASISTENCIA("Inasistencia", "inasistencia a clase", "Notificación de inasistencia");
+        INASISTENCIA("Inasistencia", "inasistencia a clase", "Notificación de inasistencia"),
+        SALIDA("Salidas imprevistas", "salida anticipada de clase", "Aviso de salida anticipada");
 
         private final String etiqueta;
         private final String asunto;
@@ -91,6 +92,7 @@ public final class NotificacionPadresService {
         private final String detalleMensaje;
         private final String celular;
         private final String correo;
+        private String horas = "";
 
         Contacto(Alumno alumno, Motivo motivo, String resumen, String detalleMensaje) {
             this.alumno = alumno;
@@ -99,6 +101,11 @@ public final class NotificacionPadresService {
             this.detalleMensaje = detalleMensaje;
             this.celular = Contactos.celular(alumno.getCelular());
             this.correo = Contactos.correoValido(alumno.getCorreo()) ? alumno.getCorreo().trim() : "";
+        }
+
+        /** "Ingreso 16:00 - Salida 16:20" en las salidas imprevistas; vacío en los demás motivos. */
+        public String getHoras() {
+            return horas;
         }
 
         public Alumno getAlumno() {
@@ -147,6 +154,7 @@ public final class NotificacionPadresService {
                 .thenComparing(c -> c.alumno.getNombreCompleto(), String.CASE_INSENSITIVE_ORDER));
         ORDEN.put(Motivo.INASISTENCIA,
                 Comparator.<Contacto, String>comparing(c -> c.alumno.getNombreCompleto(), String.CASE_INSENSITIVE_ORDER));
+        ORDEN.put(Motivo.SALIDA, ORDEN.get(Motivo.INASISTENCIA));
     }
 
     private NotificacionPadresService() {
@@ -174,12 +182,22 @@ public final class NotificacionPadresService {
                 }
             }
         }
+        Map<String, Asistencia> salidas = new HashMap<String, Asistencia>();
+        if (motivo == Motivo.SALIDA) {
+            LocalDate fecha = fechaSalidas(asistencias);
+            for (Asistencia a : asistencias) {
+                if (fecha != null && fecha.equals(a.getFecha()) && esSalidaImprevista(a, horarioDe(a.getHorarioId()))) {
+                    salidas.putIfAbsent(a.getRef(), a);
+                }
+            }
+        }
         List<Contacto> res = new ArrayList<Contacto>();
         for (Alumno a : alumnos) {
             if (!Alumno.ESTADO_ACTIVO.equals(a.getEstado()) || !coincide(a, q)) {
                 continue;
             }
-            Contacto c = armar(a, motivo, faltas.get(a.getId()), fechaFalta);
+            Contacto c = motivo == Motivo.SALIDA ? armarSalida(a, salidas.get(a.getId()))
+                    : armar(a, motivo, faltas.get(a.getId()), fechaFalta);
             if (c != null) {
                 res.add(c);
             }
@@ -217,6 +235,87 @@ public final class NotificacionPadresService {
                         "Le informamos que el alumno no asistió a su clase del día " + fecha + clase
                         + ". Si fue por un motivo justificado, por favor comuníquenoslo para registrarlo.");
         }
+    }
+
+    /** Permanencia máxima en clase que se considera salida imprevista. */
+    public static final int MINUTOS_SALIDA_IMPREVISTA = 30;
+    /** Retirarse hasta estos minutos antes del fin de la clase es una salida normal. */
+    public static final int MINUTOS_SALIDA_NORMAL = 10;
+
+    /** Alumno que estuvo 30 min o menos y se fue más de 10 min antes del fin de una clase más larga. */
+    public static boolean esSalidaImprevista(Asistencia a, Horario h) {
+        if (h == null || !Asistencia.TIPO_ALUMNO.equals(a.getTipo()) || a.getRef() == null) {
+            return false;
+        }
+        try {
+            int salida = minutos(a.getHoraSalida());
+            int permanencia = salida - minutos(a.getHoraEntrada());
+            int fin = minutos(h.getHoraFin());
+            return permanencia >= 0 && permanencia <= MINUTOS_SALIDA_IMPREVISTA
+                    && fin - minutos(h.getHoraInicio()) > MINUTOS_SALIDA_IMPREVISTA
+                    && fin - salida > MINUTOS_SALIDA_NORMAL;
+        } catch (java.time.format.DateTimeParseException ex) {
+            return false; // sin hora de entrada o de salida
+        }
+    }
+
+    private static int minutos(String hhmm) {
+        return LocalTime.parse(hhmm).toSecondOfDay() / 60;
+    }
+
+    /** Hoy si hubo salidas imprevistas hoy; si no, la última fecha que las tuvo. */
+    public static LocalDate fechaSalidas() {
+        return fechaSalidas(DatosCompartidos.ASISTENCIAS);
+    }
+
+    private static LocalDate fechaSalidas(List<Asistencia> asistencias) {
+        LocalDate hoy = LocalDate.now();
+        LocalDate ultima = null;
+        for (Asistencia a : asistencias) {
+            if (a.getFecha() != null && !a.getFecha().isAfter(hoy)
+                    && (ultima == null || a.getFecha().isAfter(ultima))
+                    && esSalidaImprevista(a, horarioDe(a.getHorarioId()))) {
+                ultima = a.getFecha();
+            }
+        }
+        return ultima;
+    }
+
+    private static Horario horarioDe(String id) {
+        for (Horario h : DatosCompartidos.HORARIOS) {
+            if (h.getId().equals(id)) {
+                return h;
+            }
+        }
+        return null;
+    }
+
+    private static Contacto armarSalida(Alumno a, Asistencia s) {
+        if (s == null) {
+            return null;
+        }
+        Horario h = horarioDe(s.getHorarioId());
+        int permanencia = minutos(s.getHoraSalida()) - minutos(s.getHoraEntrada());
+        String sede = "";
+        String deporte = "";
+        for (Sede x : DatosCompartidos.SEDES) {
+            if (x.getId().equals(h.getSedeId())) {
+                sede = x.getNombre();
+            }
+        }
+        for (Deporte d : DatosCompartidos.DEPORTES) {
+            if (d.getId().equals(h.getDeporteId())) {
+                deporte = d.getNombre();
+            }
+        }
+        Contacto c = new Contacto(a, Motivo.SALIDA, "Salida anticipada (" + permanencia + " min en clase)",
+                "Le informamos que el alumno se retiró de forma anticipada de su clase del día "
+                + Formato.fecha(s.getFecha()) + " (" + sede + " - " + deporte + " " + h.getCategoria() + " - "
+                + h.getHoraInicio() + "-" + h.getHoraFin() + "), ingresando a las " + s.getHoraEntrada()
+                + " y saliendo a las " + s.getHoraSalida() + " (permanencia: " + permanencia
+                + " min). Por favor confirmarnos si tenía autorización o se encuentra bien.");
+        c.horas = "Ingreso " + s.getHoraEntrada() + " - Salida " + s.getHoraSalida();
+        return c;
     }
 
     /**
@@ -351,6 +450,11 @@ public final class NotificacionPadresService {
 
     /** Correo HTML (tarjeta estilo Google con el escudo) del mismo aviso. */
     public static String redactarCorreoHtml(Contacto c, LocalTime hora) {
+        return redactarCorreoHtml(c, hora, c.detalleMensaje);
+    }
+
+    /** Igual, con el texto que la persona editó en el chat como detalle. */
+    public static String redactarCorreoHtml(Contacto c, LocalTime hora, String detalle) {
         Alumno a = c.alumno;
         String destacado;
         EmailTemplateService.Tono tono = EmailTemplateService.Tono.ADVERTENCIA;
@@ -366,7 +470,7 @@ public final class NotificacionPadresService {
                 tono = EmailTemplateService.Tono.ALERTA;
         }
         return EmailTemplateService.avisoPadres(saludo(hora), c.getApoderado(), c.motivo.titulo,
-                a.getNombreCompleto(), a.getId(), dniDe(a), c.detalleMensaje, destacado, tono);
+                a.getNombreCompleto(), a.getId(), dniDe(a), detalle, destacado, tono);
     }
 
     private static String dniDe(Alumno a) {

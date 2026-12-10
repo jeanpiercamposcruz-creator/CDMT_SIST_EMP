@@ -6,6 +6,7 @@ import com.cdtm.erp.model.MovimientoCaja;
 import com.cdtm.erp.model.Sede;
 import com.cdtm.erp.service.CarnetQrService;
 import com.cdtm.erp.service.DatosCompartidos;
+import com.cdtm.erp.service.HorarioService;
 import com.cdtm.erp.service.NotificacionPadresService;
 import com.cdtm.erp.service.Permisos;
 import com.cdtm.erp.service.Sincronizador;
@@ -144,6 +145,15 @@ public class Asistencia extends JFrame {
     private boolean consultandoCelular;
     private boolean recargaPendiente;
 
+    private static final String SOLO_LECTURA = "Solo lectura: fuera del d\u00eda y horario de entrenamiento";
+    private final JComboBox<String> cmbModo = new JComboBox<>(new String[] {
+        "En curso ahora (seg\u00fan hora actual)", "Ver todos (solo consulta)"});
+    private final Tema.PildoraLabel lblSoloLectura = new Tema.PildoraLabel(SOLO_LECTURA, Tema.CORAL, Tema.TEXTO_CORAL);
+    /** Turnos abiertos la ultima vez que se pinto: si cambian con la hora, se recargan los filtros. */
+    private String turnosAbiertos = "";
+    private final java.util.Set<String> horariosConPendientes = new java.util.HashSet<>();
+    private final Timer tmrVentana = new Timer(30000, e -> revisarVentana());
+
     public Asistencia() {
         super("ERP \u00b7 Consorcio Deportivo Madrid Trujillo \u2014 Gesti\u00f3n de Asistencia");
         txtFecha.setFecha(LocalDate.now());
@@ -158,6 +168,65 @@ public class Asistencia extends JFrame {
         setSize(1280, 820);
         setMinimumSize(new Dimension(1120, 700));
         setLocationRelativeTo(null);
+        tmrVentana.start();
+    }
+
+    // =========================================================================
+    // VENTANA HORARIA: SOLO SE MARCA HOY Y DENTRO DEL TURNO
+    // =========================================================================
+
+    private boolean enCurso() {
+        return cmbModo.getSelectedIndex() == 0;
+    }
+
+    private static boolean abiertoAhora(Horario h) {
+        return HorarioService.validarVentanaAsistencia(h, java.time.LocalDateTime.now()) == null;
+    }
+
+    private boolean puedeEditar(Horario h) {
+        return !HorarioService.horarioEstricto() || LocalDate.now().equals(fechaActual()) && abiertoAhora(h);
+    }
+
+    private boolean mostrable(Horario h) {
+        return !enCurso() || abiertoAhora(h) || horariosConPendientes.contains(h.getId());
+    }
+
+    private static String idsAbiertos() {
+        StringBuilder b = new StringBuilder();
+        for (Horario h : DatosCompartidos.HORARIOS) {
+            if (abiertoAhora(h)) {
+                b.append(h.getId()).append(',');
+            }
+        }
+        return b.toString();
+    }
+
+    private void revisarVentana() {
+        if (!isShowing() || tblAlumnos.isEditing() || tblProfesores.isEditing()) {
+            return;
+        }
+        if (!cambiosPendientes && !idsAbiertos().equals(turnosAbiertos)) {
+            refrescar();
+        }
+    }
+
+    /** Banner y botones segun haya o no algun turno editable en pantalla. */
+    private void actualizarBloqueo(List<Horario> enPantalla) {
+        boolean bloqueado = HorarioService.horarioEstricto() && enPantalla.stream().noneMatch(this::puedeEditar);
+        lblSoloLectura.setVisible(bloqueado);
+        for (JButton b : new JButton[] {btnCelular, btnPresente, btnTardanza, btnFalta, btnPermiso, btnSalida}) {
+            b.setEnabled(!bloqueado);
+        }
+    }
+
+    private boolean seleccionEditable(JTable tabla, ModeloAsistencia mod) {
+        for (int vista : tabla.getSelectedRows()) {
+            if (!puedeEditar(mod.getFila(tabla.convertRowIndexToModel(vista)).horario)) {
+                aviso(SOLO_LECTURA + ".");
+                return false;
+            }
+        }
+        return true;
     }
 
     // =========================================================================
@@ -283,7 +352,7 @@ public class Asistencia extends JFrame {
     }
 
     private JPanel crearBarraFiltros() {
-        JPanel bar = new Tema.Tarjeta(new BorderLayout(14, 0));
+        JPanel bar = new Tema.Tarjeta(new BorderLayout(14, 8));
         bar.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
 
         cmbSede.setPreferredSize(new Dimension(170, 34));
@@ -345,6 +414,15 @@ public class Asistencia extends JFrame {
         horario.add(cmbHorario, BorderLayout.CENTER);
         bar.add(horario, BorderLayout.CENTER);
         bar.add(btnCargarFecha, BorderLayout.EAST);
+
+        cmbModo.setPreferredSize(new Dimension(270, 34));
+        cmbModo.addActionListener(e -> cambiarModo());
+        JPanel modo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        modo.setOpaque(false);
+        modo.add(etiquetaFiltro("Mostrar:"));
+        modo.add(cmbModo);
+        modo.add(lblSoloLectura);
+        bar.add(modo, BorderLayout.SOUTH);
         return bar;
     }
 
@@ -492,13 +570,8 @@ public class Asistencia extends JFrame {
             String sedeActual = Combos.clave(cmbSede);
             String horarioActual = Combos.clave(cmbHorario);
 
-            List<Opcion> opsSede = new ArrayList<>();
-            for (Sede s : DatosCompartidos.SEDES) {
-                if (s.isActiva() || s.getId().equals(sedeActual)) {
-                    opsSede.add(new Opcion(s.getId(), s.getNombre()));
-                }
-            }
-            Combos.llenar(cmbSede, opsSede, sedeActual);
+            turnosAbiertos = idsAbiertos();
+            Combos.llenar(cmbSede, opcionesDeSedes(sedeActual), sedeActual);
             cargarHorariosPorSede(horarioActual);
             recargarTablasConservandoCambios();
         } finally {
@@ -526,7 +599,12 @@ public class Asistencia extends JFrame {
                 }
             }
         }
+        // Un turno que se cerro con marcas sin guardar sigue en pantalla hasta guardarlas.
+        for (FilaAsistencia f : editadas.values()) {
+            horariosConPendientes.add(f.horario.getId());
+        }
         cargarTablasFechaActual();
+        horariosConPendientes.clear();
         for (ModeloAsistencia mod : Arrays.asList(modAlumnos, modProfesores)) {
             for (int i = 0; i < mod.getRowCount(); i++) {
                 FilaAsistencia f = mod.getFila(i);
@@ -557,6 +635,11 @@ public class Asistencia extends JFrame {
         }
         cargando = true;
         try {
+            for (Horario h : DatosCompartidos.HORARIOS) {
+                if (h.getId().equals(horarioId) && !abiertoAhora(h)) {
+                    cmbModo.setSelectedIndex(1);
+                }
+            }
             Combos.llenar(cmbSede, opcionesDeSedes(Combos.clave(cmbSede)), sedeId == null ? "" : sedeId);
             cargarHorariosPorSede(horarioId);
             if (!LocalDate.now().equals(fechaActual())) {
@@ -571,7 +654,10 @@ public class Asistencia extends JFrame {
     private List<Opcion> opcionesDeSedes(String sedeActual) {
         List<Opcion> ops = new ArrayList<>();
         for (Sede s : DatosCompartidos.SEDES) {
-            if (s.isActiva() || s.getId().equals(sedeActual)) {
+            boolean sirve = enCurso()
+                    ? DatosCompartidos.HORARIOS.stream().anyMatch(h -> s.getId().equals(h.getSedeId()) && mostrable(h))
+                    : s.isActiva() || s.getId().equals(sedeActual);
+            if (sirve) {
                 ops.add(new Opcion(s.getId(), s.getNombre()));
             }
         }
@@ -583,7 +669,7 @@ public class Asistencia extends JFrame {
         List<Opcion> ops = new ArrayList<>();
         ops.add(new Opcion("", "Todos los horarios de la sede"));
         for (Horario h : DatosCompartidos.HORARIOS) {
-            if (sedeId.isEmpty() || sedeId.equals(h.getSedeId())) {
+            if ((sedeId.isEmpty() || sedeId.equals(h.getSedeId())) && mostrable(h)) {
                 String texto = DatosCompartidos.nombreDeporte(h.getDeporteId()) + " CAT-" + h.getCategoria()
                         + " \u00b7 " + h.getDiasSemana() + " (" + h.getRango() + ")";
                 ops.add(new Opcion(h.getId(), texto));
@@ -594,8 +680,45 @@ public class Asistencia extends JFrame {
 
     /** Muestra al instante lo que hay en memoria y pide en segundo plano lo guardado en otros equipos. */
     private void consultarAsistencia() {
+        // "En curso ahora" es siempre hoy: pedir otra fecha pasa a modo consulta.
+        if (enCurso() && !LocalDate.now().equals(fechaActual())) {
+            cargando = true;
+            cmbModo.setSelectedIndex(1);
+            cargando = false;
+            recargarFiltros();
+        }
         cargarTablasFechaActual();
         Sincronizador.sincronizar(false);
+    }
+
+    private void cambiarModo() {
+        if (cargando) {
+            return;
+        }
+        if (!confirmarCambioConPendientes()) {
+            cargando = true;
+            cmbModo.setSelectedIndex(enCurso() ? 1 : 0);
+            cargando = false;
+            return;
+        }
+        if (enCurso()) {
+            txtFecha.setFecha(LocalDate.now());
+        }
+        recargarFiltros();
+        consultarAsistencia();
+    }
+
+    private void recargarFiltros() {
+        cargando = true;
+        try {
+            String sede = Combos.clave(cmbSede);
+            String horario = Combos.clave(cmbHorario);
+            turnosAbiertos = idsAbiertos();
+            Combos.llenar(cmbSede, opcionesDeSedes(sede), sede);
+            cargarHorariosPorSede(horario);
+        } finally {
+            cargando = false;
+        }
     }
 
     private void cargarTablasFechaActual() {
@@ -611,7 +734,7 @@ public class Asistencia extends JFrame {
             if (!sedeId.isEmpty() && !sedeId.equals(h.getSedeId())) {
                 continue;
             }
-            if (!horarioFiltro.isEmpty() && !horarioFiltro.equals(h.getId())) {
+            if (!horarioFiltro.isEmpty() && !horarioFiltro.equals(h.getId()) || !mostrable(h)) {
                 continue;
             }
             horariosObjetivo.add(h);
@@ -671,6 +794,7 @@ public class Asistencia extends JFrame {
         modProfesores.setFilas(filasProf);
 
         cambiosPendientes = false;
+        actualizarBloqueo(horariosObjetivo);
         actualizarVisibilidadPagoCampo();
         actualizarContadores();
     }
@@ -701,6 +825,9 @@ public class Asistencia extends JFrame {
         int[] sel = tabla.getSelectedRows();
         if (sel.length == 0) {
             aviso("Selecciona al menos una fila en la tabla para marcar \"" + estado + "\".");
+            return;
+        }
+        if (!seleccionEditable(tabla, mod)) {
             return;
         }
         String ahora = LocalTime.now().format(FMT_HORA);
@@ -762,6 +889,9 @@ public class Asistencia extends JFrame {
         int[] sel = tabla.getSelectedRows();
         if (sel.length == 0) {
             aviso("Selecciona al menos una fila para marcar la hora de salida.");
+            return;
+        }
+        if (!seleccionEditable(tabla, mod)) {
             return;
         }
         String ahora = LocalTime.now().format(FMT_HORA);
@@ -924,8 +1054,8 @@ public class Asistencia extends JFrame {
             @Override
             public java.awt.Component prepareRenderer(javax.swing.table.TableCellRenderer r, int fila, int col) {
                 java.awt.Component c = super.prepareRenderer(r, fila, col);
-                if (!isRowSelected(fila) && EscanerService.OBS_ESCANER
-                        .equals(modelo.getFila(convertRowIndexToModel(fila)).observaciones)) {
+                if (!isRowSelected(fila) && EscanerService
+                        .esDelEscaner(modelo.getFila(convertRowIndexToModel(fila)).observaciones)) {
                     c.setBackground(VERDE_ESCANER);
                 }
                 return c;
@@ -956,6 +1086,9 @@ public class Asistencia extends JFrame {
         ModeloAsistencia mod = tabBuscado == 0 ? modAlumnos : modProfesores;
         JTable tabla = tabBuscado == 0 ? tblAlumnos : tblProfesores;
         FilaAsistencia f = mod.getFila(idx);
+        if (!puedeEditar(f.horario)) {
+            return responder(Tono.AVISO, SOLO_LECTURA);
+        }
         String ahora = LocalTime.now().format(FMT_HORA);
         String accion;
 
@@ -1064,6 +1197,9 @@ public class Asistencia extends JFrame {
             tabs.setSelectedIndex(0);
         }
         FilaAsistencia f = modAlumnos.getFila(idx);
+        if (!puedeEditar(f.horario)) {
+            return responder(Tono.AVISO, SOLO_LECTURA);
+        }
         final String refAlumno = f.ref;
         final String nombre = f.nombre;
         final String horarioTexto = f.horarioTexto;
@@ -1237,7 +1373,8 @@ public class Asistencia extends JFrame {
         for (ModeloAsistencia mod : Arrays.asList(modAlumnos, modProfesores)) {
             for (int i = 0; i < mod.getRowCount(); i++) {
                 FilaAsistencia f = mod.getFila(i);
-                if (f.modificada || !f.estado.isEmpty() || f.pagoCampo || !f.observaciones.isEmpty()) {
+                if (f.modificada || puedeEditar(f.horario)
+                        && (!f.estado.isEmpty() || f.pagoCampo || !f.observaciones.isEmpty())) {
                     persistirFilaEnMemoria(f, fecha);
                     f.modificada = false;
                     guardados++;
@@ -1643,6 +1780,9 @@ public class Asistencia extends JFrame {
 
         @Override
         public boolean isCellEditable(int r, int c) {
+            if (!puedeEditar(filas.get(r).horario)) {
+                return false;
+            }
             if (esAlumnos) {
                 return c == 3 || c == 4 || c == 5 || c == 7;
             }

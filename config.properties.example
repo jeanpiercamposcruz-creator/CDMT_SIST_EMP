@@ -35,3 +35,6 @@ db.motor=sqlite
 
 # Pre-registro publico de padres (QR)
 preregistro.url=https://cdtm-preregistro.vercel.app/
+
+# Asistencia solo el dia del turno y entre inicio-15 min y fin+15 min (false = sin restriccion en el ERP)
+asistencia.validar.horario.estricto=true

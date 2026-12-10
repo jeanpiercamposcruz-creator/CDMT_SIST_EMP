@@ -44,23 +44,39 @@ BEGIN
         'fecha', to_char(s.fecha, 'DD/MM/YYYY'), 'tipo', s.tipo);
 END $$;
 
+-- Turno habilitado: hoy es dia del turno y la hora esta en [inicio - 15 min, fin + 15 min].
+-- Misma regla que HorarioService.validarVentanaAsistencia.
+CREATE OR REPLACE FUNCTION cdtm.escaner_turno_abierto(p_dias TEXT, p_ini TEXT, p_fin TEXT, p_ahora TIMESTAMP)
+RETURNS BOOLEAN LANGUAGE sql IMMUTABLE SET search_path = cdtm, public AS $$
+    SELECT (translate(lower(p_dias), 'áé', 'ae')
+                LIKE '%' || (ARRAY['lun','mar','mie','jue','vie','sab','dom'])[extract(isodow FROM p_ahora)::int] || '%'
+            OR (lower(p_dias) LIKE '%lun a vie%' AND extract(isodow FROM p_ahora) <= 5))
+       AND extract(hour FROM p_ahora) * 60 + extract(minute FROM p_ahora)
+           BETWEEN extract(epoch FROM p_ini::time) / 60 - 15 AND extract(epoch FROM p_fin::time) / 60 + 15
+$$;
+REVOKE ALL ON FUNCTION cdtm.escaner_turno_abierto(TEXT, TEXT, TEXT, TIMESTAMP) FROM PUBLIC;
+
+-- Ciclo del dia: ENTRADA, DUPLICADO (menos de 10 min), SALIDA y COMPLETO.
 CREATE OR REPLACE FUNCTION cdtm.escaner_registrar_codigo(p_token TEXT, p_codigo TEXT) RETURNS JSON
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = cdtm, public AS $$
 DECLARE
-    s       cdtm.asistencia_sesiones_escaner;
-    v_ahora TIMESTAMP := now() AT TIME ZONE 'America/Lima';
-    v_hora  TEXT := to_char(now() AT TIME ZONE 'America/Lima', 'HH24:MI');
-    v_cod   TEXT := upper(regexp_replace(left(coalesce(p_codigo, ''), 60), '\s', '', 'g'));
-    v_sin   TEXT;
-    v_tipo  TEXT;
-    v_ref   TEXT;
-    v_nom   TEXT;
-    v_rol   TEXT;
-    v_act   BOOLEAN;
-    v_hor   TEXT;
-    v_ini   TEXT;
-    v_estado TEXT;
-    v_previa TEXT;
+    s         cdtm.asistencia_sesiones_escaner;
+    r         cdtm.asistencia;
+    v_ahora   TIMESTAMP := now() AT TIME ZONE 'America/Lima';
+    v_hora    TEXT := to_char(now() AT TIME ZONE 'America/Lima', 'HH24:MI');
+    v_cod     TEXT := upper(regexp_replace(left(coalesce(p_codigo, ''), 60), '\s', '', 'g'));
+    v_sin     TEXT;
+    v_tipo    TEXT;
+    v_ref     TEXT;
+    v_nom     TEXT;
+    v_rol     TEXT;
+    v_act     BOOLEAN;
+    v_hor     TEXT;
+    v_ini     TEXT;
+    v_turno   TEXT;
+    v_abierto BOOLEAN;
+    v_estado  TEXT;
+    v_min     INT;
 BEGIN
     SELECT * INTO s FROM cdtm.escaner_sesion(p_token);
     IF s.id IS NULL THEN
@@ -72,12 +88,8 @@ BEGIN
 
     IF s.tipo = 'ALUMNOS' THEN
         v_tipo := 'A';
-        SELECT a.id, a.nombres || ' ' || a.apellidos, a.estado = 'Activo', h.id, h.hora_inicio,
-               d.nombre || ' CAT-' || h.categoria
-          INTO v_ref, v_nom, v_act, v_hor, v_ini, v_rol
+        SELECT a.id, a.nombres || ' ' || a.apellidos, a.estado = 'Activo' INTO v_ref, v_nom, v_act
           FROM cdtm.alumno a
-          LEFT JOIN cdtm.horario h ON h.id = a.horario_id AND h.sede_id = s.sede_id
-          LEFT JOIN cdtm.deporte d ON d.id = h.deporte_id
          WHERE upper(a.id) IN (v_cod, v_sin) OR a.dni = v_sin
          ORDER BY (upper(a.id) IN (v_cod, v_sin)) DESC LIMIT 1;
     ELSE
@@ -88,15 +100,6 @@ BEGIN
           FROM cdtm.personal p
          WHERE upper(p.id) IN (v_cod, v_sin, 'PER-' || v_sin) OR p.dni = v_sin
          ORDER BY (upper(p.id) IN (v_cod, v_sin, 'PER-' || v_sin)) DESC LIMIT 1;
-        -- Turno de esta sede: primero los de hoy y, entre ellos, el de inicio mas cercano a la hora actual.
-        SELECT h.id, h.hora_inicio INTO v_hor, v_ini
-          FROM cdtm.horario_profesor hp JOIN cdtm.horario h ON h.id = hp.horario_id
-         WHERE hp.personal_id = v_ref AND h.sede_id = s.sede_id
-         ORDER BY (translate(lower(h.dias_semana), 'áé', 'ae')
-                       LIKE '%' || (ARRAY['lun','mar','mie','jue','vie','sab','dom'])[extract(isodow FROM v_ahora)::int] || '%'
-                   OR (lower(h.dias_semana) LIKE '%lun a vie%' AND extract(isodow FROM v_ahora) <= 5)) DESC,
-                  abs(extract(epoch FROM (h.hora_inicio::time - v_hora::time)))
-         LIMIT 1;
     END IF;
 
     IF v_ref IS NULL THEN
@@ -105,8 +108,31 @@ BEGIN
     IF NOT v_act THEN
         RETURN json_build_object('ok', false, 'nombre', v_nom, 'mensaje', 'Registro inactivo');
     END IF;
+
+    -- Turnos de la persona en esta sede: primero los habilitados ahora; entre ellos el que tiene la
+    -- entrada abierta, luego el no marcado, y al final el de inicio mas cercano.
+    SELECT h.id, h.hora_inicio, h.dias_semana || ' de ' || h.hora_inicio || ' a ' || h.hora_fin,
+           CASE WHEN v_tipo = 'A' THEN d.nombre || ' CAT-' || h.categoria ELSE v_rol END,
+           cdtm.escaner_turno_abierto(h.dias_semana, h.hora_inicio, h.hora_fin, v_ahora)
+      INTO v_hor, v_ini, v_turno, v_rol, v_abierto
+      FROM cdtm.horario h
+      LEFT JOIN cdtm.deporte d ON d.id = h.deporte_id
+      LEFT JOIN cdtm.asistencia x ON x.fecha = s.fecha AND x.tipo = v_tipo AND x.ref = v_ref AND x.horario_id = h.id
+     WHERE h.sede_id = s.sede_id
+       AND CASE WHEN v_tipo = 'A' THEN h.id = (SELECT horario_id FROM cdtm.alumno WHERE id = v_ref)
+                ELSE h.id IN (SELECT horario_id FROM cdtm.horario_profesor WHERE personal_id = v_ref) END
+     ORDER BY 5 DESC,
+              CASE WHEN x.hora_entrada <> '' AND coalesce(x.hora_salida, '') = '' THEN 0
+                   WHEN coalesce(x.hora_salida, '') = '' THEN 1 ELSE 2 END,
+              abs(extract(epoch FROM (h.hora_inicio::time - v_hora::time)))
+     LIMIT 1;
+
     IF v_hor IS NULL THEN
         RETURN json_build_object('ok', false, 'nombre', v_nom, 'mensaje', 'No tiene horario en esta sede');
+    END IF;
+    IF NOT v_abierto THEN
+        RETURN json_build_object('ok', false, 'nombre', v_nom, 'rol_categoria', v_rol, 'estado', 'FUERA_HORARIO',
+            'mensaje', 'Turno no habilitado a esta hora. Su horario es ' || v_turno);
     END IF;
 
     -- Tolerancia de 10 minutos (PlanillaService.TOLERANCIA_MIN).
@@ -117,16 +143,31 @@ BEGIN
     ON CONFLICT (fecha, tipo, ref, horario_id) DO UPDATE SET
         asistio = 1, estado = EXCLUDED.estado, hora_entrada = EXCLUDED.hora_entrada,
         observaciones = CASE WHEN x.observaciones = '' THEN EXCLUDED.observaciones ELSE x.observaciones END
-    WHERE x.estado NOT IN ('Presente', 'Tardanza');
+    WHERE coalesce(x.hora_entrada, '') = '';
 
-    IF NOT FOUND THEN
-        SELECT estado, hora_entrada INTO v_estado, v_previa FROM cdtm.asistencia
-         WHERE fecha = s.fecha AND tipo = v_tipo AND ref = v_ref AND horario_id = v_hor;
-        RETURN json_build_object('ok', true, 'nombre', v_nom, 'rol_categoria', v_rol, 'estado', v_estado,
-            'hora', v_previa, 'mensaje', 'Ya estaba registrado');
+    IF FOUND THEN
+        RETURN json_build_object('ok', true, 'accion', 'ENTRADA', 'nombre', v_nom, 'rol_categoria', v_rol,
+            'estado', v_estado, 'hora', v_hora, 'mensaje', 'Entrada registrada');
     END IF;
-    RETURN json_build_object('ok', true, 'nombre', v_nom, 'rol_categoria', v_rol, 'estado', v_estado,
-        'hora', v_hora, 'mensaje', 'Asistencia registrada');
+
+    SELECT * INTO r FROM cdtm.asistencia
+     WHERE fecha = s.fecha AND tipo = v_tipo AND ref = v_ref AND horario_id = v_hor FOR UPDATE;
+    IF coalesce(r.hora_salida, '') <> '' THEN
+        RETURN json_build_object('ok', false, 'nombre', v_nom, 'rol_categoria', v_rol, 'estado', 'COMPLETO',
+            'mensaje', 'Jornada ya completada hoy (Entrada ' || r.hora_entrada || ' - Salida ' || r.hora_salida || ')');
+    END IF;
+    v_min := (extract(epoch FROM (v_hora::time - r.hora_entrada::time)) / 60)::int;
+    IF v_min < 10 THEN
+        RETURN json_build_object('ok', true, 'accion', 'DUPLICADO', 'nombre', v_nom, 'rol_categoria', v_rol,
+            'estado', r.estado, 'hora', r.hora_entrada,
+            'mensaje', 'Entrada ya registrada hace unos minutos (salida habilitada 10 min despues del ingreso)');
+    END IF;
+    UPDATE cdtm.asistencia SET hora_salida = v_hora, minutos_trabajados = v_min,
+        observaciones = CASE WHEN coalesce(observaciones, '') = '' THEN 'Salida QR'
+                             ELSE observaciones || ' - Salida QR' END
+     WHERE fecha = s.fecha AND tipo = v_tipo AND ref = v_ref AND horario_id = v_hor;
+    RETURN json_build_object('ok', true, 'accion', 'SALIDA', 'nombre', v_nom, 'rol_categoria', v_rol,
+        'estado', 'SALIDA', 'hora', v_hora, 'mensaje', 'Salida registrada (Entrada: ' || r.hora_entrada || ')');
 END $$;
 
 REVOKE ALL ON FUNCTION cdtm.escaner_sesion(TEXT) FROM PUBLIC;

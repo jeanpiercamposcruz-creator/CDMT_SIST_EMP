@@ -86,11 +86,44 @@ public class EscanerServiceTest {
         assertEquals("Ana Ruiz", r.nombre);
         assertEquals("Presente", r.estado);
         for (String codigo : new String[]{"CDTM-ALU-260001", "260001", "71234567"}) {
-            EscanerService.Lectura otra = EscanerService.registrar(c, t, codigo, HOY.plusMinutes(30));
-            assertEquals("Ya estaba registrado", otra.mensaje);
+            EscanerService.Lectura otra = EscanerService.registrar(c, t, codigo, HOY.plusMinutes(5));
+            assertEquals("DUPLICADO", otra.accion);
             assertEquals("16:05", otra.hora);
             assertEquals("Presente", otra.estado);
         }
+    }
+
+    @Test
+    public void cicloEntradaAntirreboteSalidaYCompleto() throws Exception {
+        String t = EscanerService.crearSesion(c, "S1", 1, EscanerService.TIPO_ALUMNOS, HOY);
+        assertEquals("ENTRADA", EscanerService.registrar(c, t, "260001", HOY).accion);
+        assertEquals("DUPLICADO", EscanerService.registrar(c, t, "260001", HOY.plusMinutes(9)).accion);
+        EscanerService.Lectura salida = EscanerService.registrar(c, t, "260001", HOY.plusMinutes(10));
+        assertEquals("SALIDA", salida.accion);
+        assertEquals("16:15", salida.hora);
+        assertEquals("Salida registrada (Entrada: 16:05)", salida.mensaje);
+        EscanerService.Lectura despues = EscanerService.registrar(c, t, "260001", HOY.plusMinutes(60));
+        assertFalse(despues.ok);
+        assertEquals("COMPLETO", despues.estado);
+        try (Statement st = c.createStatement();
+                java.sql.ResultSet rs = st.executeQuery(
+                        "SELECT estado, hora_entrada, hora_salida, minutos_trabajados, observaciones FROM asistencia")) {
+            assertTrue(rs.next());
+            assertEquals("Presente", rs.getString(1));
+            assertEquals("16:05", rs.getString(2));
+            assertEquals("16:15", rs.getString(3));
+            assertEquals(10, rs.getInt(4));
+            assertEquals("Escaner celular - Salida QR", rs.getString(5));
+        }
+    }
+
+    @Test
+    public void rechazaFueraDeDiaOHora() throws Exception {
+        OffsetDateTime martes = HOY.plusDays(1);
+        String t = EscanerService.crearSesion(c, "S1", 1, EscanerService.TIPO_ALUMNOS, martes);
+        assertEquals("FUERA_HORARIO", EscanerService.registrar(c, t, "260001", martes).estado);
+        String tarde = EscanerService.crearSesion(c, "S1", 1, EscanerService.TIPO_ALUMNOS, HOY.plusHours(3));
+        assertEquals("FUERA_HORARIO", EscanerService.registrar(c, tarde, "260001", HOY.plusHours(3)).estado);
     }
 
     @Test

@@ -42,6 +42,7 @@ final class ChatMensajeria extends JPanel {
     private static final Color OK = new Color(0x14633F);
 
     private Contacto contacto;
+    private String borrador = "";
     private final FichaContacto ficha = new FichaContacto();
     private final Hilo hilo = new Hilo();
     private final JScrollPane scrollHilo = new JScrollPane(hilo, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -113,7 +114,8 @@ final class ChatMensajeria extends JPanel {
         hilo.limpiar();
         ficha.setContacto(c);
         LocalTime ahora = LocalTime.now();
-        txtMensaje.setText(NotificacionPadresService.redactarMensaje(c, ahora));
+        borrador = NotificacionPadresService.redactarMensaje(c, ahora);
+        txtMensaje.setText(borrador);
         txtMensaje.setCaretPosition(0);
         swWhatsApp.setEnabled(c.tieneCelular());
         swWhatsApp.setSelected(c.tieneCelular());
@@ -161,6 +163,7 @@ final class ChatMensajeria extends JPanel {
         final Contacto c = contacto;
         final String texto = txtMensaje.getText().trim();
         final Canal canal = canalActual();
+        final boolean editado = !texto.equals(borrador.trim());
         if (c == null || canal == Canal.NINGUNO) {
             return;
         }
@@ -191,7 +194,8 @@ final class ChatMensajeria extends JPanel {
             @Override
             protected Void doInBackground() throws Exception {
                 NotificacionPadresService.enviarCorreo(c.getCorreo(), NotificacionPadresService.asunto(c),
-                        NotificacionPadresService.redactarCorreoHtml(c, LocalTime.now()));
+                        editado ? NotificacionPadresService.redactarCorreoHtml(c, LocalTime.now(), texto)
+                                : NotificacionPadresService.redactarCorreoHtml(c, LocalTime.now()));
                 return null;
             }
 
@@ -295,6 +299,8 @@ final class ChatMensajeria extends JPanel {
                 return Tema.TEXTO_CORAL;
             case INCOMPLETO:
                 return Tema.DORADO_OSC;
+            case SALIDA:
+                return Tema.TEXTO_CORAL;
             default:
                 return Tema.TEXTO_AZUL;
         }

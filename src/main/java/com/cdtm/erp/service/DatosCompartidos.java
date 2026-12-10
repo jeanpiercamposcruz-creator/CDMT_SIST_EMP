@@ -1493,7 +1493,7 @@ public final class DatosCompartidos {
         }
         List<Asistencia> llegadas = new ArrayList<>();
         for (Asistencia a : deLaBase) {
-            if (!EscanerService.OBS_ESCANER.equals(a.getObservaciones())) {
+            if (!EscanerService.esDelEscaner(a.getObservaciones())) {
                 continue;
             }
             String k = claveAsistencia(a);

@@ -1,6 +1,7 @@
 package com.cdtm.erp.view;
 
 import com.cdtm.erp.model.Alumno;
+import com.cdtm.erp.model.Personal;
 import com.cdtm.erp.service.CarnetQrService;
 import com.cdtm.erp.util.Tema;
 import com.cdtm.erp.view.components.BarraAccionesDocumento;
@@ -75,6 +76,29 @@ public final class CarnetQrDialog extends JDialog {
             return;
         }
         new CarnetQrDialog(padre, alumno).setVisible(true);
+    }
+
+    /** Fotocheck del colaborador: vista previa del QR y acciones para abrirlo, imprimirlo o guardarlo. */
+    public static void abrirFotocheck(Window padre, Personal p) {
+        JDialog d = new JDialog(padre, "Fotocheck QR \u2014 " + p.getId(), ModalityType.APPLICATION_MODAL);
+        d.getContentPane().setBackground(Tema.FONDO_LIENZO);
+        d.setLayout(new BorderLayout(0, 8));
+        BufferedImage tarjeta = CarnetQrService.generarFotocheckPng(p);
+        int alto = Math.round(ANCHO_VISTA * (float) tarjeta.getHeight() / tarjeta.getWidth());
+        JLabel vista = new JLabel(new ImageIcon(com.cdtm.erp.util.Estilo.escalar(tarjeta, ANCHO_VISTA, alto)),
+                SwingConstants.CENTER);
+        vista.setBorder(BorderFactory.createEmptyBorder(18, 20, 4, 20));
+        d.add(vista, BorderLayout.CENTER);
+        JPanel sur = new BarraAccionesDocumento(d, "fotocheck", "Fotocheck_" + p.getId(),
+                () -> CarnetQrService.generarFotocheckPdf(p))
+                .conImagen(() -> CarnetQrService.generarFotocheckPng(p))
+                .construir(d::dispose);
+        sur.setBorder(BorderFactory.createEmptyBorder(0, 10, 6, 10));
+        d.add(sur, BorderLayout.SOUTH);
+        d.pack();
+        d.setResizable(false);
+        d.setLocationRelativeTo(padre);
+        d.setVisible(true);
     }
 
     /** Bot\u00f3n compacto estilo p\u00edldora "Carnet QR" para las barras de acciones. */

@@ -23,6 +23,11 @@
   #tarjeta { margin-top:14px; border-radius:16px; padding:20px; text-align:center; color:#fff; background:var(--verde); }
   #tarjeta.tarde { background:var(--ambar); color:var(--tinta); }
   #tarjeta.mal { background:var(--rojo); }
+  #tarjeta.salida { background:linear-gradient(135deg,#0B3C5D,#0A4A3A); }
+  #porCodigo { margin-top:12px; padding:12px; }
+  #porCodigo label { font-size:.85em; font-weight:600; color:#5E6358; }
+  #porCodigo input { font-size:1.1em; letter-spacing:.05em; padding:10px; }
+  #porCodigo button { padding:10px; margin-top:8px; }
   #tarjeta strong { display:block; font-size:1.5em; }
   #tarjeta span { display:block; margin-top:4px; }
   h2 { font-size:1em; color:var(--verde); margin:22px 0 8px; }
@@ -30,6 +35,7 @@
   li { background:#fff; border-radius:10px; padding:10px 12px; margin-bottom:6px; border-left:6px solid var(--verde); font-size:.92em; }
   li.tarde { border-color:var(--ambar); }
   li.mal { border-color:var(--rojo); }
+  li.salida { border-color:#0B3C5D; }
 </style>
 </head>
 <body>
@@ -46,6 +52,11 @@
   <p id="aviso" role="alert"></p>
   <div id="camara" hidden></div>
   <button id="reintentar" hidden>Activar camara</button>
+  <form id="porCodigo" hidden>
+    <label for="valor">O ingresar codigo / DNI manualmente</label>
+    <input id="valor" maxlength="30" autocomplete="off" autocapitalize="characters" required>
+    <button>Registrar</button>
+  </form>
   <div id="tarjeta" role="status" aria-live="assertive" hidden></div>
   <h2 id="tituloHist" hidden>Ultimos escaneos</h2>
   <ul id="historial"></ul>
@@ -85,6 +96,7 @@ async function conectar(valor) {
   }
   token = valor;
   $("manual").hidden = true;
+  $("porCodigo").hidden = false;
   $("sesion").textContent = s.sede + " - " + s.fecha + " - " + (s.tipo === "PERSONAL" ? "Personal" : "Alumnos");
   encenderCamara();
 }
@@ -119,9 +131,10 @@ async function leido(texto) {
 }
 
 function mostrar(r) {
-  const clase = !r.ok ? "mal" : r.estado === "Tardanza" ? "tarde" : "";
+  const salida = r.accion === "SALIDA";
+  const clase = !r.ok ? "mal" : salida ? "salida" : r.accion === "DUPLICADO" || r.estado === "Tardanza" ? "tarde" : "";
   const nombre = r.nombre || r.mensaje;
-  const detalle = r.ok ? r.estado + " - " + r.hora : r.mensaje;
+  const detalle = salida ? "SALIDA REGISTRADA \u00b7 " + r.hora : r.ok ? r.estado + " - " + r.hora : r.mensaje;
   const t = $("tarjeta");
   t.className = clase;
   t.hidden = false;
@@ -157,6 +170,13 @@ function beep(frecuencia) {
 
 $("manual").addEventListener("submit", e => { e.preventDefault(); conectar($("codigo").value.trim().toUpperCase()); });
 $("reintentar").addEventListener("click", encenderCamara);
+$("porCodigo").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("valor").value.trim();
+  $("valor").value = "";
+  vistos.delete(v);
+  if (v) leido(v);
+});
 
 const inicial = new URLSearchParams(location.search).get("token");
 if (inicial) conectar(inicial.trim()); else $("manual").hidden = false;

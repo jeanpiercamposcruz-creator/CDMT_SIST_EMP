@@ -431,12 +431,22 @@ public class Personal extends JFrame {
                 alternarEstadoPersonal(tblPersonal.convertRowIndexToModel(f));
             }
         });
+        JButton btnFotocheck = crearBotonContorno("Fotocheck QR", Estilo.VERDE);
+        btnFotocheck.addActionListener(e -> {
+            int f = tblPersonal.getSelectedRow();
+            if (f < 0) {
+                aviso("Selecciona una persona de la tabla.");
+            } else {
+                CarnetQrDialog.abrirFotocheck(this, personalVisible.get(tblPersonal.convertRowIndexToModel(f)));
+            }
+        });
         btnReporte.addActionListener(e -> mostrarReportePersonal());
         btnExcel.addActionListener(e -> ExportadorXlsx.guardar(tblPersonal, this, "personal"));
 
         izq.add(btnNuevo);
         izq.add(btnMod);
         izq.add(btnDesact);
+        izq.add(btnFotocheck);
         izq.add(btnReporte);
         izq.add(btnExcel);
         pie.add(izq, BorderLayout.WEST);

@@ -1,6 +1,7 @@
 package com.cdtm.erp.service;
 
 import com.cdtm.erp.model.Alumno;
+import com.cdtm.erp.model.Personal;
 import com.cdtm.erp.util.Contactos;
 import com.cdtm.erp.util.Estilo;
 import com.cdtm.erp.util.IconoSvg;
@@ -136,16 +137,71 @@ public final class CarnetQrService {
 
     /** Carnet en PDF de una página de 85,6 × 54 mm. */
     public static byte[] generarCarnetPdf(Alumno a) throws IOException {
+        return pdfTarjeta(generarCarnetPng(a), "Carnet " + a.getId() + " - " + a.getNombreCompleto());
+    }
+
+    // ================================================================ fotocheck del personal
+
+    /** Código del fotocheck, {@code CDTM-PER-...}; el escáner lo lee igual que el carnet de alumno. */
+    public static String codigoPersonal(Personal p) {
+        return p.getId().startsWith("PER-") ? "CDTM-" + p.getId() : "CDTM-PER-" + p.getId();
+    }
+
+    /** Credencial CR80 del colaborador con su QR. */
+    public static BufferedImage generarFotocheckPng(Personal p) {
+        BufferedImage img = new BufferedImage(ANCHO_PX, ALTO_PX, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        Tema.calidad(g);
+        g.setColor(ARENA);
+        g.fillRect(0, 0, ANCHO_PX, ALTO_PX);
+        g.setColor(ESMERALDA);
+        g.fillRect(0, 0, ANCHO_PX, (int) mm(13));
+        g.setColor(DORADO);
+        g.fillRect(0, (int) mm(13), ANCHO_PX, (int) mm(0.8));
+        g.setColor(Color.WHITE);
+        centrado(g, "ACADEMIA \"MADRID TRUJILLO\"", true, 9.5, 0, ANCHO_PX, mm(6.4));
+        centrado(g, "FOTOCHECK DEL PERSONAL", true, 5.4, 0, ANCHO_PX, mm(10.6));
+
+        int lado = (int) mm(30);
+        int qx = (int) (ANCHO_PX - mm(4) - lado);
+        double ancho = qx - mm(7);
+        g.setColor(TINTA);
+        nombre(g, nz(p.getNombre()).toUpperCase(), mm(4), mm(17), ancho);
+        Map<String, String> filas = new LinkedHashMap<>();
+        filas.put("CARGO", p.getRolEtiqueta()
+                + (nz(p.getEspecialidad()).trim().isEmpty() ? "" : "  ·  " + p.getEspecialidad().trim()));
+        filas.put("CÓDIGO", codigoPersonal(p));
+        filas.put("DNI", vacioPor(p.getDni(), "no registrado"));
+        double y = mm(31);
+        for (Map.Entry<String, String> e : filas.entrySet()) {
+            g.setColor(DORADO_TEXTO);
+            texto(g, e.getKey(), true, 4.6, mm(4), y, ancho);
+            g.setColor(TINTA);
+            texto(g, e.getValue(), true, 8, mm(4), y + mm(3.4), ancho);
+            y += mm(7.6);
+        }
+        g.drawImage(generarQr(codigoPersonal(p), lado), qx, (int) mm(19), null);
+        g.dispose();
+        return img;
+    }
+
+    public static byte[] generarFotocheckPdf(Personal p) throws IOException {
+        return pdfTarjeta(generarFotocheckPng(p), "Fotocheck " + p.getId() + " - " + p.getNombre());
+    }
+
+    private static byte[] pdfTarjeta(BufferedImage tarjeta, String titulo) throws IOException {
         float ancho = (float) (ANCHO_MM / 25.4 * 72);
         float alto = (float) (ALTO_MM / 25.4 * 72);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(new Rectangle(ancho, alto), 0, 0, 0, 0);
         try {
             PdfWriter.getInstance(doc, out);
-            doc.addTitle("Carnet " + a.getId() + " - " + a.getNombreCompleto());
+            doc.addTitle(titulo);
             doc.addAuthor(PdfDocumentService.RAZON_SOCIAL);
             doc.open();
-            Image imagen = Image.getInstance(generarCarnetPngBytes(a));
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            ImageIO.write(tarjeta, "png", png);
+            Image imagen = Image.getInstance(png.toByteArray());
             imagen.scaleAbsolute(ancho, alto);
             imagen.setAbsolutePosition(0, 0);
             doc.add(imagen);

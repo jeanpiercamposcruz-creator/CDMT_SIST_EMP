@@ -1,5 +1,6 @@
 package com.cdtm.erp.service;
 
+import com.cdtm.erp.model.Horario;
 import com.cdtm.erp.util.Formato;
 import java.security.SecureRandom;
 import java.sql.Connection;
@@ -9,6 +10,9 @@ import java.sql.SQLException;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -22,6 +26,9 @@ public final class EscanerService {
     public static final String TIPO_PERSONAL = "PERSONAL";
     /** Marca en observaciones de lo que llegó desde el celular (la tabla lo resalta en verde). */
     public static final String OBS_ESCANER = "Escaner celular";
+    public static final String OBS_SALIDA = "Salida QR";
+    /** Una segunda lectura antes de estos minutos es un duplicado accidental, no una salida. */
+    public static final int MINUTOS_ANTIRREBOTE = 10;
     public static final int HORAS_VIGENCIA = 4;
     /** Sin 0/O ni 1/I: el código corto se escribe a mano. */
     private static final String ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -67,13 +74,16 @@ public final class EscanerService {
     /** Resultado de una lectura; los mismos campos que el JSON de la RPC. */
     public static final class Lectura {
         public final boolean ok;
+        /** ENTRADA, DUPLICADO o SALIDA; vacío si no se aceptó. */
+        public final String accion;
         public final String nombre;
         public final String estado;
         public final String hora;
         public final String mensaje;
 
-        private Lectura(boolean ok, String nombre, String estado, String hora, String mensaje) {
+        private Lectura(boolean ok, String accion, String nombre, String estado, String hora, String mensaje) {
             this.ok = ok;
+            this.accion = accion;
             this.nombre = nombre;
             this.estado = estado;
             this.hora = hora;
@@ -81,7 +91,7 @@ public final class EscanerService {
         }
 
         private static Lectura error(String nombre, String mensaje) {
-            return new Lectura(false, nombre, "", "", mensaje);
+            return new Lectura(false, "", nombre, "", "", mensaje);
         }
     }
 
@@ -103,6 +113,12 @@ public final class EscanerService {
             }
         }
         return null;
+    }
+
+    /** La fila fue escrita (entrada o salida) por el escáner del celular. */
+    public static boolean esDelEscaner(String observaciones) {
+        return observaciones != null
+                && (observaciones.contains(OBS_ESCANER) || observaciones.contains(OBS_SALIDA));
     }
 
     /** "CDTM:260001", "CDTM-ALU-260001" o "260001" dan "260001"; "CDTM-PER-ADM-0001" da "PER-ADM-0001". */
@@ -138,55 +154,95 @@ public final class EscanerService {
             return Lectura.error(quien[1], "Registro inactivo");
         }
         String hhmm = ahora.format(HHMM);
-        // shortcut: en SQLite el turno del personal se elige solo por cercania de hora; la RPC prioriza el dia.
-        String[] turno = alumnos
-                ? fila(c, "SELECT h.id, h.hora_inicio FROM alumno a JOIN horario h ON h.id = a.horario_id "
-                        + "WHERE a.id = ? AND h.sede_id = ?", quien[0], sesion[0])
-                : fila(c, "SELECT h.id, h.hora_inicio FROM horario_profesor hp JOIN horario h ON h.id = hp.horario_id "
-                        + "WHERE hp.personal_id = ? AND h.sede_id = ? "
-                        + "ORDER BY abs(strftime('%s', h.hora_inicio) - strftime('%s', ?))", quien[0], sesion[0], hhmm);
-        if (turno == null) {
-            return Lectura.error(quien[1], "No tiene horario en esta sede");
-        }
-        String estado = estadoPorHora(turno[1], ahora.toLocalTime());
         String fecha = Formato.fecha(ahora.toLocalDate());
         String tipo = alumnos ? "A" : "P";
-        int cambios;
-        try (PreparedStatement ps = c.prepareStatement("INSERT INTO asistencia "
-                + "(fecha, tipo, ref, horario_id, asistio, estado, hora_entrada, observaciones) "
-                + "VALUES (?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT(fecha, tipo, ref, horario_id) DO UPDATE SET "
-                + "asistio = 1, estado = excluded.estado, hora_entrada = excluded.hora_entrada, "
-                + "observaciones = CASE WHEN asistencia.observaciones = '' THEN excluded.observaciones "
-                + "ELSE asistencia.observaciones END WHERE asistencia.estado NOT IN ('Presente', 'Tardanza')")) {
-            String[] valores = {fecha, tipo, quien[0], turno[0], estado, hhmm, OBS_ESCANER};
-            for (int i = 0; i < valores.length; i++) {
-                ps.setString(i + 1, valores[i]);
+        List<String[]> turnos = filas(c, "SELECT h.id, h.hora_inicio, h.hora_fin, h.dias_semana, "
+                + "coalesce(x.hora_entrada, ''), coalesce(x.hora_salida, ''), x.estado FROM horario h "
+                + "LEFT JOIN asistencia x ON x.horario_id = h.id AND x.fecha = ? AND x.tipo = ? AND x.ref = ? "
+                + "WHERE h.sede_id = ? AND h.id IN ("
+                + (alumnos ? "SELECT horario_id FROM alumno WHERE id = ?"
+                        : "SELECT horario_id FROM horario_profesor WHERE personal_id = ?") + ")",
+                fecha, tipo, quien[0], sesion[0], quien[0]);
+        if (turnos.isEmpty()) {
+            return Lectura.error(quien[1], "No tiene horario en esta sede");
+        }
+        // Primero el que tiene la entrada abierta, luego el no marcado; entre iguales, el de inicio mas cercano.
+        turnos.sort(Comparator.<String[]>comparingInt(t -> !t[5].isEmpty() ? 2 : t[4].isEmpty() ? 1 : 0)
+                .thenComparingInt(t -> Math.abs(minutos(t[1]) - minutos(hhmm))));
+        String[] turno = null;
+        String bloqueo = null;
+        for (String[] t : turnos) {
+            String error = HorarioService.validarVentanaAsistencia(
+                    new Horario(t[0], sesion[0], "", 0, t[1], t[2], null, t[3], 0), ahora.toLocalDateTime());
+            if (error == null) {
+                turno = t;
+                break;
             }
-            cambios = ps.executeUpdate();
+            bloqueo = bloqueo == null ? error : bloqueo;
         }
-        if (cambios == 0) {
-            String[] previa = fila(c, "SELECT estado, hora_entrada FROM asistencia "
-                    + "WHERE fecha = ? AND tipo = ? AND ref = ? AND horario_id = ?", fecha, tipo, quien[0], turno[0]);
-            return new Lectura(true, quien[1], previa[0], previa[1], "Ya estaba registrado");
+        if (turno == null) {
+            return new Lectura(false, "", quien[1], "FUERA_HORARIO", "", bloqueo);
         }
-        return new Lectura(true, quien[1], estado, hhmm, "Asistencia registrada");
+        String entrada = turno[4];
+        if (entrada.isEmpty()) {
+            String estado = estadoPorHora(turno[1], ahora.toLocalTime());
+            ejecutar(c, "INSERT INTO asistencia (fecha, tipo, ref, horario_id, asistio, estado, hora_entrada, "
+                    + "observaciones) VALUES (?, ?, ?, ?, 1, ?, ?, ?) ON CONFLICT(fecha, tipo, ref, horario_id) "
+                    + "DO UPDATE SET asistio = 1, estado = excluded.estado, hora_entrada = excluded.hora_entrada, "
+                    + "observaciones = CASE WHEN asistencia.observaciones = '' THEN excluded.observaciones "
+                    + "ELSE asistencia.observaciones END", fecha, tipo, quien[0], turno[0], estado, hhmm, OBS_ESCANER);
+            return new Lectura(true, "ENTRADA", quien[1], estado, hhmm, "Entrada registrada");
+        }
+        if (!turno[5].isEmpty()) {
+            return new Lectura(false, "", quien[1], "COMPLETO", "",
+                    "Jornada ya completada hoy (Entrada " + entrada + " - Salida " + turno[5] + ")");
+        }
+        int permanencia = minutos(hhmm) - minutos(entrada);
+        if (permanencia < MINUTOS_ANTIRREBOTE) {
+            return new Lectura(true, "DUPLICADO", quien[1], turno[6], entrada,
+                    "Entrada ya registrada hace unos minutos (salida habilitada 10 min despues del ingreso)");
+        }
+        ejecutar(c, "UPDATE asistencia SET hora_salida = ?, minutos_trabajados = " + permanencia + ", "
+                + "observaciones = CASE WHEN observaciones = '' THEN ? ELSE observaciones || ' - ' || ? END "
+                + "WHERE fecha = ? AND tipo = ? AND ref = ? AND horario_id = ?",
+                hhmm, OBS_SALIDA, OBS_SALIDA, fecha, tipo, quien[0], turno[0]);
+        return new Lectura(true, "SALIDA", quien[1], "SALIDA", hhmm, "Salida registrada (Entrada: " + entrada + ")");
+    }
+
+    private static int minutos(String hhmm) {
+        return LocalTime.parse(hhmm).toSecondOfDay() / 60;
+    }
+
+    private static void ejecutar(Connection c, String sql, String... parametros) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            for (int i = 0; i < parametros.length; i++) {
+                ps.setString(i + 1, parametros[i]);
+            }
+            ps.executeUpdate();
+        }
     }
 
     /** Primera fila de la consulta como textos, o {@code null}. */
     private static String[] fila(Connection c, String sql, String... parametros) throws SQLException {
+        List<String[]> r = filas(c, sql, parametros);
+        return r.isEmpty() ? null : r.get(0);
+    }
+
+    private static List<String[]> filas(Connection c, String sql, String... parametros) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (int i = 0; i < parametros.length; i++) {
                 ps.setString(i + 1, parametros[i]);
             }
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
+                List<String[]> todas = new ArrayList<>();
+                while (rs.next()) {
+                    String[] r = new String[rs.getMetaData().getColumnCount()];
+                    for (int i = 0; i < r.length; i++) {
+                        r[i] = rs.getString(i + 1);
+                    }
+                    todas.add(r);
                 }
-                String[] r = new String[rs.getMetaData().getColumnCount()];
-                for (int i = 0; i < r.length; i++) {
-                    r[i] = rs.getString(i + 1);
-                }
-                return r;
+                return todas;
             }
         }
     }

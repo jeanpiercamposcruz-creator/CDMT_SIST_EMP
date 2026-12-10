@@ -54,4 +54,15 @@ public class HorarioServiceTest {
                 LocalDate.now().plusYears(1), "Vigente");
         assertTrue(HorarioService.habilitadoEn(futbol, "V\u00f3ley", Collections.singletonList(vigente)));
     }
+
+    @Test
+    public void ventanaDeAsistenciaSoloElDiaDelTurnoConQuinceMinutosDeMargen() {
+        Horario h = existentes.get(0); // Lun - Mie - Vie 16:00-18:00
+        java.time.LocalDateTime lunes = java.time.LocalDateTime.of(2027, 1, 4, 15, 45);
+        assertNull(HorarioService.validarVentanaAsistencia(h, lunes));
+        assertNull(HorarioService.validarVentanaAsistencia(h, lunes.withHour(18).withMinute(15)));
+        assertNotNull(HorarioService.validarVentanaAsistencia(h, lunes.withMinute(44)));
+        assertNotNull(HorarioService.validarVentanaAsistencia(h, lunes.withHour(18).withMinute(16)));
+        assertNotNull(HorarioService.validarVentanaAsistencia(h, lunes.plusDays(1)));
+    }
 }
