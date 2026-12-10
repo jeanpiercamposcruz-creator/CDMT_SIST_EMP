@@ -1369,7 +1369,8 @@ public final class PdfDocumentService {
 
     /** Genera la Boleta de Liquidación mensual de un trabajador o entrenador y devuelve los bytes del PDF. */
     public static byte[] generarBoletaLiquidacionPdf(com.cdtm.erp.model.Personal p, YearMonth mes, double horas,
-            double tarifa, double sueldoFijo, double pagoHoras, double total) throws IOException {
+            double tarifa, double sueldoFijo, double pagoHoras, double extras, double descuentos, double total)
+            throws IOException {
         try {
             String codigo = codigoBoleta(p, mes);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -1408,6 +1409,8 @@ public final class PdfDocumentService {
             filaBoleta(det, "Sueldo fijo mensual", "1 mes", "—", Formato.dinero(sueldoFijo));
             filaBoleta(det, "Horas dictadas en el mes", String.format(Locale.ROOT, "%.2f h", horas),
                     Formato.dinero(tarifa), Formato.dinero(pagoHoras));
+            filaBoleta(det, "Horas extras aprobadas (+25 %)", "—", "—", Formato.dinero(extras));
+            filaBoleta(det, "Descuentos por tardanza / inasistencia", "—", "—", "- " + Formato.dinero(descuentos));
             PdfPCell et = celda("TOTAL NETO A PAGAR", fuente(10f, true, Color.WHITE), VERDE, Element.ALIGN_LEFT, 5f);
             et.setColspan(3);
             det.addCell(et);
@@ -1419,7 +1422,7 @@ public final class PdfDocumentService {
             doc.add(son);
 
             Paragraph nota = new Paragraph("El importe indicado corresponde a la liquidación del periodo "
-                    + periodoLargo(mes) + " y se calcula con el sueldo fijo más las horas dictadas por la tarifa pactada. "
+                    + periodoLargo(mes) + " y se calcula con el sueldo fijo o las horas dictadas por la tarifa pactada, más horas extras aprobadas y menos descuentos por tardanza (tolerancia de 10 minutos) o inasistencia injustificada. "
                     + "El trabajador declara haber recibido el monto en conformidad.", fuente(9f, false, GRIS));
             nota.setAlignment(Element.ALIGN_JUSTIFIED);
             nota.setSpacingBefore(8f);

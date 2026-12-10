@@ -7,6 +7,8 @@ import com.cdtm.erp.model.MovimientoCaja;
 import com.cdtm.erp.model.Sede;
 import com.cdtm.erp.dao.Correlativos;
 import com.cdtm.erp.service.DatosCompartidos;
+import com.cdtm.erp.service.HorarioService;
+import com.cdtm.erp.service.PlanillaService;
 import com.cdtm.erp.util.Campo;
 import com.cdtm.erp.util.CampoFecha;
 import com.cdtm.erp.util.CeldaAcciones;
@@ -182,8 +184,8 @@ public class Personal extends JFrame {
     // Pestaña 6: Pagos y Liquidaciones
     private final JComboBox<Opcion> cmbMesPago = new JComboBox<>();
     private final ModeloSoloLectura modPagos = new ModeloSoloLectura(
-            "C\u00f3digo", "Personal", "Rol", "Contrato", "Sueldo fijo",
-            "Horas mes", "Tarifa/h", "Pago horas", "Total a pagar", "Acciones");
+            "C\u00f3digo", "Personal", "Rol", "Jornada", "Horas mes",
+            "Sueldo base / Pago horas", "Horas extras (+)", "Descuentos (-)", "Total neto a pagar", "Acciones");
     private final JTable tblPagos = new JTable(modPagos);
     private final List<PagoFila> pagosVisibles = new ArrayList<>();
     private final Tema.PildoraLabel lblTotalPlanilla = new Tema.PildoraLabel("Total planilla del mes: S/ 0.00", Tema.MENTA, Tema.VERDE);
@@ -339,6 +341,7 @@ public class Personal extends JFrame {
         JPanel pBotonesForm = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         pBotonesForm.setOpaque(false);
         btnGuardar.addActionListener(e -> guardarPersonal());
+        cmbJornada.addActionListener(e -> aplicarJornada());
         btnCancelar.addActionListener(e -> limpiarFormulario());
         pBotonesForm.add(btnGuardar);
         pBotonesForm.add(btnCancelar);
@@ -843,12 +846,43 @@ public class Personal extends JFrame {
         cmbTipoContrato.setSelectedItem("Locaci\u00f3n de servicios");
         txtFechaInicio.setFecha(LocalDate.now());
         txtFechaFin.setFecha(null);
+        cmbJornada.setSelectedItem(PlanillaService.JORNADA_POR_HORAS);
         txtSueldoFijo.setText("0.00");
         txtTarifaHora.setText("20.00");
-        cmbJornada.setSelectedItem("Tiempo parcial");
         cmbEstado.setSelectedItem("Activo");
         chkMultisede.setSelected(false);
         btnGuardar.setText("Guardar personal");
+    }
+
+    /** Tiempo completo / parcial: sueldo fijo; Por horas: tarifa por hora. El campo que no aplica queda en 0.00. */
+    private void aplicarJornada() {
+        boolean porHoras = PlanillaService.esPorHoras(String.valueOf(cmbJornada.getSelectedItem()));
+        txtSueldoFijo.setEnabled(!porHoras);
+        txtTarifaHora.setEnabled(porHoras);
+        if (porHoras) {
+            txtSueldoFijo.setText("0.00");
+            txtTarifaHora.setToolTipText(null);
+        } else {
+            txtTarifaHora.setText("0.00");
+            double hs = PlanillaService.horasSemanaPorDefecto(String.valueOf(cmbJornada.getSelectedItem()));
+            if (editPersonalId != null) {
+                double asignadas = horasSemanalesDe(editPersonalId);
+                hs = asignadas > 0 ? asignadas : hs;
+            }
+            txtTarifaHora.setToolTipText(String.format(Locale.US,
+                    "Valor hora de referencia: S/ %.2f (%.1f h semanales)",
+                    PlanillaService.valorHora(Formato.numero(txtSueldoFijo.getText()), hs), hs));
+        }
+    }
+
+    private double horasSemanalesDe(String personalId) {
+        double hs = 0.0;
+        for (Horario h : DatosCompartidos.HORARIOS) {
+            if (h.getProfesores() != null && h.getProfesores().contains(personalId)) {
+                hs += h.getHorasSemanales();
+            }
+        }
+        return hs;
     }
 
     private void editarPersonalFila(int filaModelo) {
@@ -879,6 +913,7 @@ public class Personal extends JFrame {
         txtSueldoFijo.setText(String.format(Locale.US, "%.2f", p.getSueldoFijo()));
         txtTarifaHora.setText(String.format(Locale.US, "%.2f", p.getPrecioHora()));
         cmbJornada.setSelectedItem(p.getJornada());
+        aplicarJornada();
         cmbEstado.setSelectedItem(p.isActivo() ? "Activo" : "Inactivo");
         chkMultisede.setSelected(p.isPermiteMultisede());
         btnGuardar.setText("Guardar cambios");
@@ -968,8 +1003,16 @@ public class Personal extends JFrame {
             aviso("La fecha de fin del contrato no puede ser anterior a la fecha de inicio.");
             return;
         }
-        double sueldoFijo = Math.max(0.0, Formato.numero(txtSueldoFijo.getText()));
-        double tarifaHora = Math.max(0.0, Formato.numero(txtTarifaHora.getText()));
+        double[] pago = PlanillaService.normalizar(String.valueOf(cmbJornada.getSelectedItem()),
+                Formato.numero(txtSueldoFijo.getText()), Formato.numero(txtTarifaHora.getText()));
+        double sueldoFijo = pago[0];
+        double tarifaHora = pago[1];
+        if (sueldoFijo <= 0 && tarifaHora <= 0) {
+            aviso(PlanillaService.esPorHoras(String.valueOf(cmbJornada.getSelectedItem()))
+                    ? "Indica la tarifa por hora del personal 'Por horas'."
+                    : "Indica el sueldo fijo mensual del personal a tiempo completo o parcial.");
+            return;
+        }
         String rol = Combos.clave(cmbRol);
         Object espObj = cmbEspecialidad.getEditor().getItem();
         String especialidad = espObj == null ? "" : espObj.toString().trim();
@@ -1212,6 +1255,12 @@ public class Personal extends JFrame {
                 aviso(pers.getNombre() + " ya est\u00e1 asignado a este horario.");
                 return;
             }
+            String bloqueo = HorarioService.validarAsignacion(hor, DatosCompartidos.nombreDeporte(hor.getDeporteId()),
+                    pers, DatosCompartidos.HORARIOS, DatosCompartidos.CERTIFICACIONES);
+            if (bloqueo != null) {
+                aviso(bloqueo);
+                return;
+            }
             // Valida política multisede si ya dicta en otra sede
             Set<String> sedesActuales = sedesIdsDe(pid);
             if (!pers.isPermiteMultisede() && !sedesActuales.isEmpty() && !sedesActuales.contains(hor.getSedeId())) {
@@ -1359,8 +1408,10 @@ public class Personal extends JFrame {
     }
 
     private void mostrarBoletaPago(PagoFila f) {
-        AccionesPdf.boleta(this, f.personal, f.mes, f.horasMes, f.personal.getPrecioHora(), f.sueldoFijo,
-                f.pagoHoras, f.total);
+        PlanillaService.Liquidacion l = f.liq;
+        boolean porHoras = PlanillaService.esPorHoras(f.personal.getJornada());
+        AccionesPdf.boleta(this, f.personal, f.mes, l.horas, porHoras ? f.personal.getPrecioHora() : l.valorHora,
+                porHoras ? 0.0 : l.base, porHoras ? l.base : 0.0, l.extras, l.descuentos, f.total);
     }
 
     private void registrarPagoEnCaja() {
@@ -1702,38 +1753,28 @@ public class Personal extends JFrame {
         double totalGeneral = 0.0;
 
         for (com.cdtm.erp.model.Personal p : DatosCompartidos.PERSONAL) {
-            double horasMes = 0.0;
+            List<com.cdtm.erp.model.Asistencia> delMes = new ArrayList<>();
             for (com.cdtm.erp.model.Asistencia a : DatosCompartidos.ASISTENCIAS) {
                 if (com.cdtm.erp.model.Asistencia.TIPO_PERSONAL.equals(a.getTipo())
-                        && p.getId().equals(a.getRef())
-                        && Boolean.TRUE.equals(a.getAsistio())
-                        && Finanzas.enMes(a.getFecha(), mes)) {
-                    if (a.getMinutosTrabajados() > 0) {
-                        horasMes += a.getHorasReales();
-                    } else {
-                        Horario h = DatosCompartidos.buscarHorario(a.getHorarioId());
-                        if (h != null) {
-                            horasMes += h.getHoras();
-                        }
-                    }
+                        && p.getId().equals(a.getRef()) && Finanzas.enMes(a.getFecha(), mes)) {
+                    delMes.add(a);
                 }
             }
-            double fijo = p.isActivo() ? p.getSueldoFijo() : 0.0;
-            double pagoHoras = horasMes * p.getPrecioHora();
-            double total = fijo + pagoHoras;
+            PlanillaService.Liquidacion l = PlanillaService.liquidar(p, delMes,
+                    DatosCompartidos::buscarHorario, horasSemanalesDe(p.getId()));
+            double total = l.getNeto();
             totalGeneral += total;
 
-            PagoFila pf = new PagoFila(p, mes, fijo, horasMes, pagoHoras, total);
-            pagosVisibles.add(pf);
+            pagosVisibles.add(new PagoFila(p, mes, l, total));
             filas.add(new Object[]{
                 p.getId(),
                 p.getNombre(),
                 p.getRolEtiqueta(),
-                p.getTipoContrato(),
-                Formato.dinero(fijo),
-                String.format(Locale.US, "%.2f h", horasMes),
-                p.getPrecioHora() > 0 ? Formato.dinero(p.getPrecioHora()) : "\u2014",
-                Formato.dinero(pagoHoras),
+                p.getJornada(),
+                String.format(Locale.US, "%.2f h", l.horas),
+                Formato.dinero(l.base),
+                Formato.dinero(l.extras),
+                Formato.dinero(l.descuentos),
                 Formato.dinero(total),
                 ""
             });
@@ -1836,17 +1877,13 @@ public class Personal extends JFrame {
     private static class PagoFila {
         final com.cdtm.erp.model.Personal personal;
         final YearMonth mes;
-        final double sueldoFijo;
-        final double horasMes;
-        final double pagoHoras;
+        final PlanillaService.Liquidacion liq;
         final double total;
 
-        PagoFila(com.cdtm.erp.model.Personal p, YearMonth m, double f, double h, double ph, double t) {
+        PagoFila(com.cdtm.erp.model.Personal p, YearMonth m, PlanillaService.Liquidacion l, double t) {
             this.personal = p;
             this.mes = m;
-            this.sueldoFijo = f;
-            this.horasMes = h;
-            this.pagoHoras = ph;
+            this.liq = l;
             this.total = t;
         }
     }

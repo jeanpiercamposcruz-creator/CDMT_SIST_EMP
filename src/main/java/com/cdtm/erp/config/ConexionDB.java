@@ -618,7 +618,7 @@ public final class ConexionDB {
 
         // Horario
         agregarColumnaSiNoExiste(conn, "horario", "dias_semana", "TEXT NOT NULL DEFAULT 'Lun - Mi\u00e9 - Vie'");
-        agregarColumnaSiNoExiste(conn, "horario", "cupo_maximo", "INTEGER NOT NULL DEFAULT 15");
+        agregarColumnaSiNoExiste(conn, "horario", "cupo_maximo", "INTEGER NOT NULL DEFAULT 25");
 
         // Alumno
         agregarColumnaSiNoExiste(conn, "alumno", "contacto_emergencia_nombre", "TEXT NOT NULL DEFAULT ''");

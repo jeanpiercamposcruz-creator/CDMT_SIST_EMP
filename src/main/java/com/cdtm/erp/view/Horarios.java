@@ -6,6 +6,7 @@ import com.cdtm.erp.model.Horario;
 import com.cdtm.erp.model.Sede;
 import com.cdtm.erp.dao.Correlativos;
 import com.cdtm.erp.service.DatosCompartidos;
+import com.cdtm.erp.service.HorarioService;
 import com.cdtm.erp.util.Campo;
 import com.cdtm.erp.util.CampoHora;
 import com.cdtm.erp.util.Categorias;
@@ -71,7 +72,7 @@ public class Horarios extends JFrame {
     });
     private final CampoHora txtInicio = new CampoHora("16:00");
     private final CampoHora txtFin = new CampoHora("18:00");
-    private final Campo txtCupo = new Campo("15").digitos(3);
+    private final Campo txtCupo = new Campo("25").digitos(3);
     private final DefaultListModel<Opcion> modeloProfes = new DefaultListModel<>();
     private final JList<Opcion> lstProfesores = new JList<>(modeloProfes);
     private final JScrollPane spProfesores = new JScrollPane(lstProfesores);
@@ -356,7 +357,7 @@ public class Horarios extends JFrame {
         lblCodigo.setText("C\u00f3digo: " + Correlativos.PENDIENTE);
         txtInicio.setHora("16:00");
         txtFin.setHora("18:00");
-        txtCupo.setText("15");
+        txtCupo.setText("25");
         cmbDias.setSelectedIndex(0);
         lstProfesores.clearSelection();
         btnGuardar.setText("Guardar horario");
@@ -432,6 +433,16 @@ public class Horarios extends JFrame {
         if (profes.isEmpty()) {
             aviso("Selecciona al menos un profesor.");
             return;
+        }
+        Horario candidato = new Horario(editHorarioId, sede, dep, Integer.parseInt(cat), ini, fin, profes, dias, cupo);
+        for (String pid : profes) {
+            com.cdtm.erp.model.Personal pers = DatosCompartidos.buscarPersonal(pid);
+            String bloqueo = pers == null ? null : HorarioService.validarAsignacion(candidato,
+                    DatosCompartidos.nombreDeporte(dep), pers, DatosCompartidos.HORARIOS, DatosCompartidos.CERTIFICACIONES);
+            if (bloqueo != null) {
+                aviso(bloqueo);
+                return;
+            }
         }
         if (editHorarioId == null) {
             Horario nuevo = new Horario("", sede, dep, Integer.parseInt(cat), ini, fin, profes, dias, cupo);

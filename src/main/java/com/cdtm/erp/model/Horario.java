@@ -13,14 +13,14 @@ public class Horario {
     private String horaFin;
     private List<String> profesores;
     private String diasSemana = "Lun - Mi\u00e9 - Vie";
-    private int cupoMaximo = 15;
+    private int cupoMaximo = 25;
 
     public Horario() {
     }
 
     public Horario(String id, String sedeId, String deporteId, int categoria, String horaInicio,
             String horaFin, List<String> profesores) {
-        this(id, sedeId, deporteId, categoria, horaInicio, horaFin, profesores, "Lun - Mi\u00e9 - Vie", 15);
+        this(id, sedeId, deporteId, categoria, horaInicio, horaFin, profesores, "Lun - Mi\u00e9 - Vie", 25);
     }
 
     public Horario(String id, String sedeId, String deporteId, int categoria, String horaInicio,
@@ -33,7 +33,7 @@ public class Horario {
         this.horaFin = horaFin;
         this.profesores = profesores;
         this.diasSemana = diasSemana == null || diasSemana.isEmpty() ? "Lun - Mi\u00e9 - Vie" : diasSemana;
-        this.cupoMaximo = cupoMaximo <= 0 ? 15 : cupoMaximo;
+        this.cupoMaximo = cupoMaximo <= 0 ? 25 : cupoMaximo;
     }
 
     public String getId() {

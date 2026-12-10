@@ -19,7 +19,33 @@ import java.util.Map;
  */
 public final class Cupos {
 
+    /** Clave de configuracion: "true" bloquea matriculas sobre cupo_maximo; por defecto solo se advierte. */
+    public static final String CLAVE_BLOQUEAR_SOBRECUPO = "horario.bloquear.sobrecupo";
+
     private Cupos() {
+    }
+
+    /** Lee horario.bloquear.sobrecupo de la tabla configuracion (false si no existe). */
+    public static boolean bloquearSobrecupo() {
+        try {
+            return Boolean.parseBoolean(ConexionDB.leerConfiguracion(CLAVE_BLOQUEAR_SOBRECUPO, "false").trim());
+        } catch (SQLException ex) {
+            return false;
+        }
+    }
+
+    private static boolean bloquearSobrecupo(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT valor FROM configuracion WHERE clave = ?")) {
+            ps.setString(1, CLAVE_BLOQUEAR_SOBRECUPO);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && Boolean.parseBoolean(rs.getString(1).trim());
+            }
+        }
+    }
+
+    /** Se rechaza la matricula solo si el horario esta completo y la validacion estricta esta activa. */
+    static boolean rechaza(int ocupados, int maximo, boolean bloquear) {
+        return bloquear && ocupados >= maximo;
     }
 
     /**
@@ -42,7 +68,7 @@ public final class Cupos {
 
     /**
      * @param alumnoId alumno que va a ocupar el cupo (no se cuenta a sí mismo); vacío si es nuevo.
-     * @throws SinCupoException si el horario ya está completo.
+     * @throws SinCupoException si el horario ya está completo y horario.bloquear.sobrecupo=true.
      */
     static void verificar(Connection conn, String horarioId, String alumnoId) throws SQLException {
         String sql = "SELECT h.cupo_maximo, (SELECT COUNT(*) FROM alumno a "
@@ -53,7 +79,7 @@ public final class Cupos {
             ps.setString(2, alumnoId == null ? "" : alumnoId);
             ps.setString(3, horarioId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next() && rs.getInt(2) >= rs.getInt(1)) {
+                if (rs.next() && rechaza(rs.getInt(2), rs.getInt(1), bloquearSobrecupo(conn))) {
                     throw new SinCupoException(horarioId, rs.getInt(1));
                 }
             }
@@ -77,6 +103,10 @@ public final class Cupos {
 
         public int getDisponibles() {
             return Math.max(0, maximo - ocupados);
+        }
+
+        public int getOcupados() {
+            return ocupados;
         }
     }
 

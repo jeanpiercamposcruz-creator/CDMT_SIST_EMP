@@ -110,7 +110,7 @@ public final class AccionesPdf {
 
     /** Boleta de Liquidaci\u00f3n mensual de un trabajador o entrenador. */
     public static void boleta(Window padre, com.cdtm.erp.model.Personal p, YearMonth mes, double horas, double tarifa,
-            double sueldoFijo, double pagoHoras, double total) {
+            double sueldoFijo, double pagoHoras, double extras, double descuentos, double total) {
         String codigo = PdfDocumentService.codigoBoleta(p, mes);
         String periodo = PdfDocumentService.periodoLargo(mes);
         Envio e = new Envio();
@@ -133,7 +133,7 @@ public final class AccionesPdf {
         new Dialogo(padre, "Boleta de Liquidaci\u00f3n " + codigo,
                 p.getNombre() + "  \u00b7  " + periodo + "  \u00b7  " + Formato.dinero(total),
                 formato -> PdfDocumentService.generarBoletaLiquidacionPdf(p, mes, horas, tarifa, sueldoFijo, pagoHoras,
-                        total),
+                        extras, descuentos, total),
                 "Boleta_" + codigo, false, e).setVisible(true);
     }
 

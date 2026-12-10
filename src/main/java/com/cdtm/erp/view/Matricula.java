@@ -817,7 +817,11 @@ public class Matricula extends JFrame {
         }
         int disponibles = estado.getDisponibles();
         String texto = "Cupos disponibles: " + disponibles + "/" + estado.getMaximo();
-        if (disponibles == 0) {
+        if (disponibles == 0 && !Cupos.bloquearSobrecupo()) {
+            // aforo referencial: se advierte en ambar pero se permite matricular
+            lblCupos.setEstilo("Sobrecupo permitido (" + estado.getOcupados() + "/" + estado.getMaximo() + ")",
+                    Tema.CREMA, Tema.TEXTO_CREMA);
+        } else if (disponibles == 0) {
             lblCupos.setEstilo(texto, Tema.CORAL, Tema.TEXTO_CORAL);
         } else if (disponibles <= 2) {
             lblCupos.setEstilo(texto, Tema.CREMA, Tema.TEXTO_CREMA);

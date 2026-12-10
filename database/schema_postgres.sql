@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS horario (
     hora_inicio TEXT NOT NULL CHECK (hora_inicio ~ '^[0-2][0-9]:[0-5][0-9]$'),
     hora_fin    TEXT NOT NULL CHECK (hora_fin ~ '^[0-2][0-9]:[0-5][0-9]$' AND hora_fin > hora_inicio),
     dias_semana TEXT NOT NULL DEFAULT 'Lun - Mié - Vie',
-    cupo_maximo INTEGER NOT NULL DEFAULT 15 CHECK (cupo_maximo > 0),
+    cupo_maximo INTEGER NOT NULL DEFAULT 25 CHECK (cupo_maximo > 0),
     version     INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (sede_id)    REFERENCES sede(id)    ON UPDATE CASCADE ON DELETE RESTRICT,
     FOREIGN KEY (deporte_id) REFERENCES deporte(id) ON UPDATE CASCADE ON DELETE RESTRICT
@@ -360,8 +360,8 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- NUEVO 2: cupos. Red de seguridad en la base: aunque un DAO olvide validar,
--- ninguna PC puede dejar un horario por encima de cupo_maximo.
+-- NUEVO 2: cupos. Red de seguridad en la base: con horario.bloquear.sobrecupo = 'true'
+-- ninguna PC puede dejar un horario por encima de cupo_maximo (por defecto solo se advierte).
 -- SELECT ... FOR UPDATE sobre el horario serializa las matrículas de ESE horario.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION cdtm.trg_alumno_valida_cupo()
@@ -381,7 +381,9 @@ BEGIN
     SELECT count(*) INTO v_ocupados FROM cdtm.alumno
      WHERE horario_id = NEW.horario_id AND estado = 'Activo' AND id <> NEW.id;
 
-    IF v_ocupados >= v_cupo THEN
+    -- cupo_maximo es aforo referencial: solo bloquea con horario.bloquear.sobrecupo = 'true'.
+    IF v_ocupados >= v_cupo AND COALESCE((SELECT lower(trim(valor)) FROM cdtm.configuracion
+                                          WHERE clave = 'horario.bloquear.sobrecupo'), 'false') = 'true' THEN
         RAISE EXCEPTION 'CUPO_LLENO: horario % (% de %)', NEW.horario_id, v_ocupados, v_cupo
               USING ERRCODE = 'P0001';
     END IF;

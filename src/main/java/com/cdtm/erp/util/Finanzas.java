@@ -74,7 +74,7 @@ public final class Finanzas {
     }
 
     /**
-     * Utilidad neta del mes por sede = ingresos (incluye POS) - alquiler - planilla (horas reales x tarifa)
+     * Utilidad neta del mes por sede = ingresos (incluye POS) - alquiler - planilla (liquidaciones pagadas en Caja Chica)
      * - costo de kits y productos POS vendidos - otros egresos manuales.
      */
     public static List<ResumenSede> resumenMes(YearMonth mes) {
@@ -89,7 +89,9 @@ public final class Finanzas {
                 }
                 if (m.isIngreso()) {
                     r.ingresos += m.getMonto();
-                } else if (!CONCEPTO_ALQUILER.equals(m.getConcepto()) && !CONCEPTO_PLANILLA.equals(m.getConcepto())) {
+                } else if (CONCEPTO_PLANILLA.equals(m.getConcepto())) {
+                    r.planilla += m.getMonto(); // liquidaciones pagadas: sueldos fijos, horas, extras y descuentos
+                } else if (!CONCEPTO_ALQUILER.equals(m.getConcepto())) {
                     r.otrosEgresos += m.getMonto();
                 }
             }
@@ -102,16 +104,6 @@ public final class Finanzas {
                 if (!v.isAnulada() && s.getId().equals(v.getSedeId())
                         && v.getFechaHora() != null && enMes(v.getFechaHora().toLocalDate(), mes)) {
                     r.costoKits += v.getCostoTotal();
-                }
-            }
-            for (Asistencia a : DatosCompartidos.ASISTENCIAS) {
-                if (Asistencia.TIPO_PERSONAL.equals(a.getTipo()) && Boolean.TRUE.equals(a.getAsistio())
-                        && enMes(a.getFecha(), mes)) {
-                    Horario h = DatosCompartidos.buscarHorario(a.getHorarioId());
-                    Personal p = DatosCompartidos.buscarPersonal(a.getRef());
-                    if (h != null && p != null && h.getSedeId().equals(s.getId())) {
-                        r.planilla += horasDeAsistencia(a) * p.getPrecioHora();
-                    }
                 }
             }
             r.utilidad = r.ingresos - r.alquiler - r.planilla - r.costoKits - r.otrosEgresos;

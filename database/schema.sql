@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS horario (
     hora_inicio TEXT NOT NULL CHECK (length(hora_inicio) = 5),
     hora_fin    TEXT NOT NULL CHECK (length(hora_fin) = 5 AND hora_fin > hora_inicio),
     dias_semana TEXT NOT NULL DEFAULT 'Lun - Mié - Vie',
-    cupo_maximo INTEGER NOT NULL DEFAULT 15 CHECK (cupo_maximo > 0),
+    cupo_maximo INTEGER NOT NULL DEFAULT 25 CHECK (cupo_maximo > 0),
     FOREIGN KEY (sede_id)    REFERENCES sede(id)    ON UPDATE CASCADE ON DELETE RESTRICT,
     FOREIGN KEY (deporte_id) REFERENCES deporte(id) ON UPDATE CASCADE ON DELETE RESTRICT
 );
