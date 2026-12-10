@@ -47,6 +47,9 @@ import java.util.List;
 import java.util.Locale;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import com.cdtm.erp.config.ConexionDB;
+import com.cdtm.erp.service.EscanerService;
+import com.cdtm.erp.service.PreRegistroService;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -110,9 +113,9 @@ public class Asistencia extends JFrame {
     private final boolean administra =
             Permisos.puedeAdministrarAsistencia(DatosCompartidos.getRolSesion());
     private final ModeloAsistencia modAlumnos = new ModeloAsistencia(true);
-    private final JTable tblAlumnos = new JTable(modAlumnos);
+    private final JTable tblAlumnos = crearTablaAsistencia(modAlumnos);
     private final ModeloAsistencia modProfesores = new ModeloAsistencia(false);
-    private final JTable tblProfesores = new JTable(modProfesores);
+    private final JTable tblProfesores = crearTablaAsistencia(modProfesores);
 
     // Botones de estado y pie
     private final JButton btnPresente = crearBotonRelleno("Presente (F2)", Tema.VERDE);
@@ -129,6 +132,17 @@ public class Asistencia extends JFrame {
     private boolean cargando = false;
     private boolean cambiosPendientes = false;
     private LocalDate fechaCargada;
+
+    /** Fondo de las filas que llegaron desde el celular. */
+    private static final Color VERDE_ESCANER = new Color(0xC8EBD0);
+    private final JButton btnCelular = crearBotonContorno("Esc\u00e1ner celular (QR)", Tema.VERDE);
+    private final JLabel lblEscuchando = new JLabel("Escuchando lecturas del celular...", javax.swing.SwingConstants.CENTER);
+    private final Timer tmrCelular = new Timer(2500, e -> consultarLecturasCelular());
+    private String tokenCelular = "";
+    private String claveSesionCelular = "";
+    private java.time.OffsetDateTime expiraCelular;
+    private boolean consultandoCelular;
+    private boolean recargaPendiente;
 
     public Asistencia() {
         super("ERP \u00b7 Consorcio Deportivo Madrid Trujillo \u2014 Gesti\u00f3n de Asistencia");
@@ -248,6 +262,10 @@ public class Asistencia extends JFrame {
         botones.setOpaque(false);
         botones.add(btnCamara);
         botones.add(btnMarcar);
+        btnCelular.setPreferredSize(new Dimension(180, 38));
+        btnCelular.setToolTipText("Registrar asistencia escaneando los carnets con un celular");
+        btnCelular.addActionListener(e -> abrirEscanerCelular());
+        botones.add(btnCelular);
         JPanel fila = new JPanel(new BorderLayout(8, 0));
         fila.setOpaque(false);
         fila.add(txtEscaner, BorderLayout.CENTER);
@@ -797,6 +815,122 @@ public class Asistencia extends JFrame {
     private void abrirCamara() {
         new EscanerCamaraDialog(this, this::registrarLectura).setVisible(true);
         enfocarEscaner();
+    }
+
+    // =========================================================================
+    // ESCÁNER DEL CELULAR (web-preregistro/escaner.html -> Supabase -> esta tabla)
+    // =========================================================================
+
+    private void abrirEscanerCelular() {
+        String sedeId = Combos.clave(cmbSede);
+        if (sedeId.isEmpty()) {
+            aviso("Elige una sede antes de conectar el celular.");
+            return;
+        }
+        String tipo = esTabAlumnos() ? EscanerService.TIPO_ALUMNOS : EscanerService.TIPO_PERSONAL;
+        java.time.OffsetDateTime ahora = java.time.OffsetDateTime.now();
+        String clave = sedeId + "|" + tipo + "|" + ahora.toLocalDate();
+        try {
+            if (!ConexionDB.esPostgres()) {
+                aviso("El esc\u00e1ner del celular necesita la base en la nube (db.motor=postgres en config.properties).");
+                return;
+            }
+            // Reabrir el cuadro reutiliza la sesi\u00f3n: el celular ya conectado sigue sirviendo.
+            if (!clave.equals(claveSesionCelular) || !ahora.isBefore(expiraCelular)) {
+                try (java.sql.Connection c = ConexionDB.getConnection()) {
+                    tokenCelular = EscanerService.crearSesion(c, sedeId, DatosCompartidos.getIdSesion(), tipo, ahora);
+                }
+                claveSesionCelular = clave;
+                expiraCelular = ahora.plusHours(EscanerService.HORAS_VIGENCIA);
+            }
+        } catch (java.sql.SQLException ex) {
+            aviso("No se pudo crear la sesi\u00f3n del esc\u00e1ner: " + ex.getMessage());
+            return;
+        }
+        lblEscuchando.setText("Escuchando lecturas del celular...");
+        tmrCelular.start();
+        mostrarQrCelular(EscanerService.enlace(PreRegistroService.enlaceFormulario(), tokenCelular),
+                DatosCompartidos.nombreSede(sedeId) + " \u00b7 " + (esTabAlumnos() ? "Alumnos" : "Personal"));
+    }
+
+    /** No es modal: la tabla se sigue viendo y actualizando detr\u00e1s. */
+    private void mostrarQrCelular(String url, String detalle) {
+        javax.swing.JDialog d = new javax.swing.JDialog(this, "Esc\u00e1ner celular (QR)", false);
+        d.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        JPanel p = new JPanel();
+        p.setLayout(new javax.swing.BoxLayout(p, javax.swing.BoxLayout.Y_AXIS));
+        p.setBackground(Color.WHITE);
+        p.setBorder(BorderFactory.createEmptyBorder(14, 24, 16, 24));
+        JLabel codigo = new JLabel("C\u00f3digo: " + EscanerService.codigoCorto(tokenCelular));
+        codigo.setFont(Estilo.negrita(24f));
+        codigo.setForeground(Tema.VERDE_OSC);
+        lblEscuchando.setForeground(Tema.VERDE);
+        for (JComponent c : new JComponent[] {new JLabel(detalle + " \u00b7 v\u00e1lido por 4 horas"),
+            new JLabel(new javax.swing.ImageIcon(CarnetQrService.generarQr(url, 280))), codigo, lblEscuchando}) {
+            c.setAlignmentX(CENTER_ALIGNMENT);
+            p.add(c);
+            p.add(javax.swing.Box.createVerticalStrut(8));
+        }
+        d.setContentPane(p);
+        d.pack();
+        d.setLocationRelativeTo(this);
+        d.setVisible(true);
+    }
+
+    private void consultarLecturasCelular() {
+        if (!java.time.OffsetDateTime.now().isBefore(expiraCelular)) {
+            tmrCelular.stop();
+            lblEscuchando.setText("La sesi\u00f3n venci\u00f3. Cierra y vuelve a abrir el esc\u00e1ner.");
+            return;
+        }
+        if (consultandoCelular || !isDisplayable() || !DatosCompartidos.haySesion()) {
+            return;
+        }
+        consultandoCelular = true;
+        new SwingWorker<List<com.cdtm.erp.model.Asistencia>, Void>() {
+            @Override
+            protected List<com.cdtm.erp.model.Asistencia> doInBackground() throws Exception {
+                return new com.cdtm.erp.dao.AsistenciaDAO().listarPorFecha(LocalDate.now());
+            }
+
+            @Override
+            protected void done() {
+                consultandoCelular = false;
+                try {
+                    List<com.cdtm.erp.model.Asistencia> llegadas =
+                            DatosCompartidos.incorporarAsistenciasExternas(get());
+                    if (!llegadas.isEmpty()) {
+                        recargaPendiente = true;
+                        Alumno a = DatosCompartidos.buscarAlumno(llegadas.get(llegadas.size() - 1).getRef());
+                        String texto = llegadas.size() + " lectura(s) nueva(s) del celular"
+                                + (a == null ? "" : ": " + a.getNombreCompleto());
+                        lblNota.setText(texto);
+                        lblEscuchando.setText("Escuchando lecturas del celular...");
+                    }
+                    // Si se est\u00e1 escribiendo en una celda, la tabla se refresca en la siguiente vuelta.
+                    if (recargaPendiente && !tblAlumnos.isEditing() && !tblProfesores.isEditing()) {
+                        recargaPendiente = false;
+                        recargarTablasConservandoCambios();
+                    }
+                } catch (Exception ex) {
+                    lblEscuchando.setText("Sin conexi\u00f3n con la base. Reintentando...");
+                }
+            }
+        }.execute();
+    }
+
+    private static JTable crearTablaAsistencia(ModeloAsistencia modelo) {
+        return new JTable(modelo) {
+            @Override
+            public java.awt.Component prepareRenderer(javax.swing.table.TableCellRenderer r, int fila, int col) {
+                java.awt.Component c = super.prepareRenderer(r, fila, col);
+                if (!isRowSelected(fila) && EscanerService.OBS_ESCANER
+                        .equals(modelo.getFila(convertRowIndexToModel(fila)).observaciones)) {
+                    c.setBackground(VERDE_ESCANER);
+                }
+                return c;
+            }
+        };
     }
 
     private EscanerCamaraDialog.Resultado marcarPorPin(String codigo) {

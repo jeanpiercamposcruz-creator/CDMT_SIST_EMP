@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Escaner de asistencia - CDTM</title>
+<style>
+  :root { --verde:#14633F; --verde-osc:#0A2619; --dorado:#C9A227; --arena:#F7F3E8; --rojo:#C0392B; --ambar:#F2B01E; --tinta:#1F2A24; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family:system-ui, "Segoe UI", Roboto, sans-serif; background:var(--arena); color:var(--tinta); font-size:18px; line-height:1.4; }
+  header { background:linear-gradient(135deg,var(--verde-osc),var(--verde)); color:#fff; padding:14px 16px; text-align:center; border-bottom:5px solid var(--dorado); }
+  header h1 { margin:0; font-size:1.25em; }
+  header p { margin:4px 0 0; color:#E9DDB0; font-size:.9em; }
+  main { max-width:480px; margin:0 auto; padding:14px 16px 32px; }
+  form { background:#fff; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  label { display:block; font-weight:600; margin-bottom:8px; }
+  input { width:100%; font-size:1.6em; text-align:center; letter-spacing:.25em; text-transform:uppercase; padding:12px; border:2px solid #cfd8d2; border-radius:10px; }
+  button { width:100%; margin-top:12px; font-size:1.05em; font-weight:700; padding:14px; border:0; border-radius:12px; background:var(--verde); color:#fff; }
+  #camara { border-radius:14px; overflow:hidden; background:#000; min-height:200px; }
+  #aviso { color:var(--rojo); font-weight:600; text-align:center; }
+  #tarjeta { margin-top:14px; border-radius:16px; padding:20px; text-align:center; color:#fff; background:var(--verde); }
+  #tarjeta.tarde { background:var(--ambar); color:var(--tinta); }
+  #tarjeta.mal { background:var(--rojo); }
+  #tarjeta strong { display:block; font-size:1.5em; }
+  #tarjeta span { display:block; margin-top:4px; }
+  h2 { font-size:1em; color:var(--verde); margin:22px 0 8px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li { background:#fff; border-radius:10px; padding:10px 12px; margin-bottom:6px; border-left:6px solid var(--verde); font-size:.92em; }
+  li.tarde { border-color:var(--ambar); }
+  li.mal { border-color:var(--rojo); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Escaner de asistencia CDTM</h1>
+  <p id="sesion">Sin sesion</p>
+</header>
+<main>
+  <form id="manual" hidden>
+    <label for="codigo">Codigo de 6 caracteres que muestra la PC</label>
+    <input id="codigo" maxlength="6" autocomplete="off" autocapitalize="characters" required>
+    <button>Conectar</button>
+  </form>
+  <p id="aviso" role="alert"></p>
+  <div id="camara" hidden></div>
+  <button id="reintentar" hidden>Activar camara</button>
+  <div id="tarjeta" role="status" aria-live="assertive" hidden></div>
+  <h2 id="tituloHist" hidden>Ultimos escaneos</h2>
+  <ul id="historial"></ul>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Claves PUBLICAS de Supabase (las mismas del pre-registro): el permiso lo da el token de la sesion.
+const SUPABASE_URL = "https://kstpyinzcukpaeqhelmn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CP7vRB2kL5obhAg92xj78g_nnu0G5XR";
+const BLOQUEO_MS = 4000;
+const $ = id => document.getElementById(id);
+const vistos = new Map();
+let token = "", audio = null, lector = null;
+
+async function rpc(nombre, cuerpo) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + nombre, { method: "POST",
+    headers: { "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function conectar(valor) {
+  $("aviso").textContent = "";
+  let s;
+  try {
+    s = await rpc("escaner_validar_sesion", { p_token: valor });
+  } catch (e) {
+    $("aviso").textContent = "Sin conexion. Revise su internet e intente de nuevo.";
+    $("manual").hidden = false;
+    return;
+  }
+  if (!s.ok) {
+    $("aviso").textContent = s.mensaje;
+    $("manual").hidden = false;
+    return;
+  }
+  token = valor;
+  $("manual").hidden = true;
+  $("sesion").textContent = s.sede + " - " + s.fecha + " - " + (s.tipo === "PERSONAL" ? "Personal" : "Alumnos");
+  encenderCamara();
+}
+
+async function encenderCamara() {
+  $("camara").hidden = false;
+  $("reintentar").hidden = true;
+  $("aviso").textContent = "";
+  try {
+    lector = lector || new Html5Qrcode("camara");
+    await lector.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 220, height: 220 } }, leido);
+  } catch (e) {
+    $("camara").hidden = true;
+    $("reintentar").hidden = false;
+    $("aviso").textContent = "No se pudo abrir la camara. Permita el acceso y pulse Activar camara.";
+  }
+}
+
+async function leido(texto) {
+  const ahora = Date.now();
+  if (ahora - (vistos.get(texto) || 0) < BLOQUEO_MS) return;
+  vistos.set(texto, ahora);
+  let r;
+  try {
+    r = await rpc("escaner_registrar_codigo", { p_token: token, p_codigo: texto });
+  } catch (e) {
+    vistos.delete(texto);   // no se guardo: se puede volver a leer enseguida
+    r = { ok: false, mensaje: "Sin conexion, no se registro. Vuelva a escanear." };
+    vistos.set(texto, ahora - BLOQUEO_MS + 1500);
+  }
+  mostrar(r);
+}
+
+function mostrar(r) {
+  const clase = !r.ok ? "mal" : r.estado === "Tardanza" ? "tarde" : "";
+  const nombre = r.nombre || r.mensaje;
+  const detalle = r.ok ? r.estado + " - " + r.hora : r.mensaje;
+  const t = $("tarjeta");
+  t.className = clase;
+  t.hidden = false;
+  t.replaceChildren(...[["strong", nombre], ["span", r.rol_categoria], ["span", detalle], ["span", r.ok ? r.mensaje : ""]]
+    .filter(([, v]) => v).map(([etiqueta, v]) => Object.assign(document.createElement(etiqueta), { textContent: v })));
+  const li = Object.assign(document.createElement("li"), { className: clase,
+    textContent: r.nombre ? r.nombre + " - " + detalle : detalle });
+  $("historial").prepend(li);
+  while ($("historial").children.length > 10) $("historial").lastChild.remove();
+  $("tituloHist").hidden = false;
+  beep(r.ok ? 880 : 220);
+}
+
+// Los navegadores solo permiten sonido despues de un toque en la pantalla.
+function prepararAudio() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  audio = audio || new Ctx();
+  audio.resume();
+}
+document.addEventListener("pointerdown", prepararAudio);
+
+function beep(frecuencia) {
+  if (!audio) prepararAudio();
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = frecuencia;
+  g.gain.value = 0.2;
+  o.connect(g).connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.15);
+}
+
+$("manual").addEventListener("submit", e => { e.preventDefault(); conectar($("codigo").value.trim().toUpperCase()); });
+$("reintentar").addEventListener("click", encenderCamara);
+
+const inicial = new URLSearchParams(location.search).get("token");
+if (inicial) conectar(inicial.trim()); else $("manual").hidden = false;
+</script>
+</body>
+</html>

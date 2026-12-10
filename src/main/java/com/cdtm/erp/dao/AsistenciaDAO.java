@@ -30,6 +30,20 @@ public class AsistenciaDAO {
                 AsistenciaDAO::mapear);
     }
 
+    public List<Asistencia> listarPorFecha(LocalDate fecha) throws SQLException {
+        List<Asistencia> lista = new ArrayList<>();
+        try (Connection conn = ConexionDB.getConnection();
+             PreparedStatement ps = conn.prepareStatement(SELECT_COLS + "WHERE fecha = ?")) {
+            ps.setString(1, Formato.fecha(fecha));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapear(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
     public Asistencia buscarPorId(LocalDate fecha, String tipo, String ref, String horarioId) throws SQLException {
         if (fecha == null || tipo == null || ref == null || horarioId == null) {
             return null;

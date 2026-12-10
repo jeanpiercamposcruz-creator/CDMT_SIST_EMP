@@ -1482,6 +1482,38 @@ public final class DatosCompartidos {
         return o == null ? "" : String.valueOf(o);
     }
 
+    /**
+     * Incorpora a memoria lo que el escáner del celular escribió directo en la base, sin pisar marcas locales aún no
+     * guardadas. Devuelve los registros nuevos o cambiados. Llamar en el hilo de Swing.
+     */
+    public static List<Asistencia> incorporarAsistenciasExternas(List<Asistencia> deLaBase) {
+        Map<String, Integer> posicion = new HashMap<>();
+        for (int i = 0; i < ASISTENCIAS.size(); i++) {
+            posicion.put(claveAsistencia(ASISTENCIAS.get(i)), i);
+        }
+        List<Asistencia> llegadas = new ArrayList<>();
+        for (Asistencia a : deLaBase) {
+            if (!EscanerService.OBS_ESCANER.equals(a.getObservaciones())) {
+                continue;
+            }
+            String k = claveAsistencia(a);
+            String firma = firmaAsistencia(a);
+            Integer i = posicion.get(k);
+            if (i == null) {
+                ASISTENCIAS.add(a);
+            } else {
+                String local = firmaAsistencia(ASISTENCIAS.get(i));
+                if (local.equals(firma) || !local.equals(SNAP_ASISTENCIAS.get(k))) {
+                    continue;
+                }
+                ASISTENCIAS.set(i, a);
+            }
+            SNAP_ASISTENCIAS.put(k, firma);
+            llegadas.add(a);
+        }
+        return llegadas;
+    }
+
     private static String claveAsistencia(Asistencia a) {
         return a.getFecha() + "|" + a.getTipo() + "|" + a.getRef() + "|" + a.getHorarioId();
     }

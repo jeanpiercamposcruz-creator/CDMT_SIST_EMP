@@ -466,6 +466,14 @@ public final class ConexionDB {
                 + "plan_meses INTEGER NOT NULL DEFAULT 0, "
                 + "creado_en TEXT NOT NULL)",
 
+            "CREATE TABLE IF NOT EXISTS asistencia_sesiones_escaner ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL UNIQUE, "
+                + "sede_id TEXT NOT NULL, usuario_id INTEGER, "
+                + "tipo TEXT NOT NULL CHECK (tipo IN ('ALUMNOS', 'PERSONAL')), "
+                + "fecha TEXT NOT NULL, expira_en TEXT NOT NULL, "
+                + "activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)), "
+                + "FOREIGN KEY (sede_id) REFERENCES sede(id) ON UPDATE CASCADE ON DELETE CASCADE)",
+
             "CREATE INDEX IF NOT EXISTS idx_contrato_sede ON contrato_alquiler(sede_id, fecha_inicio)",
             "CREATE INDEX IF NOT EXISTS idx_personal_rol_activo ON personal(rol, activo)",
             IDX_USUARIO_ACTIVO,

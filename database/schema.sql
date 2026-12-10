@@ -327,3 +327,16 @@ CREATE TABLE IF NOT EXISTS preregistro_solicitudes (
     plan_meses INTEGER NOT NULL DEFAULT 0,
     creado_en TEXT NOT NULL
 );
+
+-- Sesiones del escaner movil de asistencia (token temporal que muestra la PC como QR)
+CREATE TABLE IF NOT EXISTS asistencia_sesiones_escaner (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token TEXT NOT NULL UNIQUE,
+    sede_id TEXT NOT NULL,
+    usuario_id INTEGER,
+    tipo TEXT NOT NULL CHECK (tipo IN ('ALUMNOS', 'PERSONAL')),
+    fecha TEXT NOT NULL,
+    expira_en TEXT NOT NULL,
+    activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1)),
+    FOREIGN KEY (sede_id) REFERENCES sede(id) ON UPDATE CASCADE ON DELETE CASCADE
+);

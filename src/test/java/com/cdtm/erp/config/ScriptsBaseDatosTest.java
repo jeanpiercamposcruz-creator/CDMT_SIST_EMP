@@ -54,12 +54,12 @@ public class ScriptsBaseDatosTest {
     }
 
     @Test
-    public void creaLas23TablasDelModelo() throws SQLException {
+    public void creaLas24TablasDelModelo() throws SQLException {
         try (Statement st = conn.createStatement();
              ResultSet rs = st.executeQuery(
                      "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")) {
             rs.next();
-            assertEquals(23, rs.getInt(1));
+            assertEquals(24, rs.getInt(1));
         }
     }
 
