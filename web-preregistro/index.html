@@ -310,6 +310,7 @@ $("seguro").addEventListener("change", () => { $("cajaSeguroOtro").hidden = $("s
 $("seguroOtro").addEventListener("blur", () => { $("seguroOtro").value = titulo($("seguroOtro").value); validar("seguroOtro", true); });
 $("sede").addEventListener("change", () => { validar("sede", false); llenarHorarios(); llenarSedesExtra(); });
 $("deporte").addEventListener("change", () => { validar("deporte", false); llenarHorarios(); });
+$("horario").addEventListener("change", elegirHorario);
 document.querySelectorAll("input[name=modalidad]").forEach(r => r.addEventListener("change", () => { $("m-modalidad").textContent = ""; }));
 
 // ---- Edad y categoria en vivo (categoria = anio de nacimiento, como en Matricula) ----
@@ -329,13 +330,33 @@ function llenarHorarios() {
   const sel = $("horario"), previo = sel.value, s = $("sede").value, dep = $("deporte").value, c = categoria();
   sel.length = 0;
   if (!s || !dep) { sel.add(new Option("Elija sede y deporte primero", "")); $("m-horario").textContent = ""; return; }
-  const lista = cat.horarios.filter(h => h.sede_id === s && h.deporte_id === dep && (!c || h.categoria === c));
+  const deporte = cat.horarios.filter(h => h.deporte_id === dep);
+  const deCat = h => !c || String(h.categoria).includes(c); // acepta 2009, "CAT-2009" o "CAT-2009 (U-17)"
+  const libres = h => Math.max(h.cupo_maximo - h.inscritos, 0);
+  // Se usa el primer nivel que tenga al menos un turno con cupo.
+  const niveles = [
+    [deporte.filter(h => h.sede_id === s && deCat(h)), c ? `Mostrando horarios de la categoria CAT-${c}` : "Indique la fecha de nacimiento para ver solo su categoria"],
+    [deporte.filter(h => h.sede_id !== s && deCat(h)), "No hay turno para su categoria en esta sede. Si elige uno de otra sede, cambiaremos la sede por usted."],
+    [deporte.filter(h => h.sede_id === s), "No hay turno para su categoria: estos son turnos alternativos de la sede elegida."],
+  ];
+  const nivel = niveles.findIndex(([l]) => l.some(libres));
+  const [lista, ayuda] = niveles[nivel] || [[], ""];
   sel.add(new Option(lista.length ? "Sin preferencia (recepcion lo asigna)" : "No hay horarios disponibles: recepcion le asignara uno", ""));
-  lista.forEach(h => { const libres = Math.max(h.cupo_maximo - h.inscritos, 0);
-    const o = new Option(`CAT-${h.categoria} | ${h.dias} | ${h.hora_inicio} a ${h.hora_fin} | ${libres ? libres + " cupos disponibles" : "LLENO"}`, h.id);
-    o.disabled = !libres; sel.add(o); });
-  if ([...sel.options].some(o => o.value === previo && !o.disabled)) sel.value = previo;
-  $("m-horario").textContent = c ? `Mostrando horarios de la categoria CAT-${c}` : "Indique la fecha de nacimiento para ver solo su categoria";
+  lista.forEach(h => {
+    const prefijo = nivel === 1 ? `[Sede ${(cat.sedes.find(x => x.id === h.sede_id) || {}).nombre}] ` : nivel === 2 ? "Turno alternativo: " : "";
+    const o = new Option(`${prefijo}CAT-${String(h.categoria).match(/\d{4}/)} | ${h.dias} | ${h.hora_inicio} a ${h.hora_fin} | ${libres(h) ? libres(h) + " cupos disponibles" : "LLENO"}`, h.id);
+    o.disabled = !libres(h); sel.add(o); });
+  // Solo se conserva un turno de la sede elegida: Supabase rechaza horario y sede que no coinciden.
+  if (lista.some(h => h.id === previo && h.sede_id === s && libres(h))) sel.value = previo;
+  $("m-horario").textContent = ayuda;
+}
+function elegirHorario() {
+  const h = cat.horarios.find(x => x.id === $("horario").value);
+  if (!h || h.sede_id === $("sede").value) return;
+  $("sede").value = h.sede_id;
+  validar("sede", false); llenarSedesExtra(); llenarHorarios();
+  $("horario").value = h.id;
+  toast("Cambiamos la sede principal a " + $("sede").selectedOptions[0].text);
 }
 function llenarSedesExtra() {
   const marcadas = new Set(sedesExtra()), principal = $("sede").value;
